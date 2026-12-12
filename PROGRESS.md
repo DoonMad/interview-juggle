@@ -38,3 +38,5 @@ PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are 
 - [x] Cover negation, conflicting rounds, blank recommendations, explicit non-assessment, and Hinglish. Five probes with stubbed Eve replies checked the recipient and topic independently of verbatim evidence.
 - [x] Run the benchmark suite (10/10) and existing tests (22/22) on local Node 25.9.0. The rules baseline scored 8/12 exact cases and 52/60 checks. It treated a conditional next step as a firm recommendation. The rubric records the limitations and other misses.
 - [x] Open [PR #7](https://github.com/DoonMad/interview-juggle/pull/7) from `feature/ai-ml` into `main` and link issue #1.
+
+- [ ] Review and merge PR #7. GitHub reports the branch is mergeable, and its GitGuardian check passed.
