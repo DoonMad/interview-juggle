@@ -6,6 +6,7 @@ import { openRecruiterStore } from '../core/store.mjs'
 import { askForEvidenceGaps, openEveClient } from './eve.mjs'
 
 const files = new Map([
+  ['/assistant.js', ['assistant.js', 'text/javascript; charset=utf-8']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],

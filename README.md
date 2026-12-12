@@ -23,6 +23,12 @@ Open **http://127.0.0.1:4173**. The local dashboard and SQLite tracker work with
 2. Check the queue. More than 24 hours have elapsed on the demo clock. The tracker asks whether the round happened before requesting feedback.
 3. Record **Explained SQL joins.** as Anil's feedback. The queue now asks for a recommendation. Add **Recommend advancing.** as a second note. Nila leaves the risk queue and stays in the roster with both notes. No message is sent.
 
+## Find work and check later slots
+
+Open **Assistant** on any dashboard screen. **Who is waiting?** lists unresolved broken-link and offer-deadline risks. It does not monitor a live inbox. Try **Missing feedback**, **Pending drafts**, a candidate ID or “Why is Rohit at risk?”. Searches stay in the browser. Choose **Ask Eve** on one result for a validated question, or **Inspect evidence** to review a draft. Only the existing review flow can record delivery.
+
+For a future manual interview choose **Reschedule**. Suggested later starts use one-hour slots on weekdays from 10:00 to 17:00 IST over the next seven days. They exclude candidate and panelist overlaps in the local roster. Confirm external availability before saving. A suggestion fills the form without moving the booking.
+
 ## Run the Eve agent
 
 `npm run dev` starts Eve on loopback. Its default model uses a ChatGPT subscription selected in the Eve terminal through `/login`. On Windows x64 with a compatible GPU, you can also run entirely local model inference:

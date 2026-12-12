@@ -1,5 +1,9 @@
 # Apoorva's handover
 
+## Overnight checkpoint · 12 December
+
+Abdul's reliability PR #13 is merged. Try Assistant → Who is waiting? → Imran → Inspect evidence. For a live question use Ask Eve next to a result. Search runs locally and the dashboard cannot execute model-proposed writes. Reschedule a future manual round to preview later weekday options. Availability comes from this roster only. Use fictional data. See issues #14 and #15 for Abdul's coach and insights work and #16 for integration.
+
 ## Open the demo
 Run the commands in README.md. The recruiter UI is on http://127.0.0.1:4173. On the original laptop a checksum-verified local Qwen model is under .local/model-runtime. That large machine-local directory is excluded from Git and the submission ZIP. For a fresh rehearsal point both the dashboard and Eve at a new RECRUITER_DB. The fixed clock keeps original examples reproducible.
 
