@@ -1,0 +1,38 @@
+[
+  {
+    "id": "rohit-technical-screen",
+    "role": "Backend SDE-2",
+    "round": "Technical screen",
+    "raw": "Struggled with concurrency, 2/5.",
+    "expected": {
+      "status": "needs_recommendation",
+      "missing": ["recommendation"],
+      "evidenceQuotes": ["Struggled with concurrency", "2/5"],
+      "recommendation": null
+    }
+  },
+  {
+    "id": "rohit-technical-round",
+    "role": "Backend SDE-2",
+    "round": "Technical round",
+    "raw": "good guy go ahead",
+    "expected": {
+      "status": "needs_detail",
+      "missing": ["skill_evidence"],
+      "evidenceQuotes": ["go ahead"],
+      "recommendation": "advance"
+    }
+  },
+  {
+    "id": "ananya-technical-round",
+    "role": "Data Analyst",
+    "round": "Technical round",
+    "raw": "Strong SQL, weak stats, 3/5.",
+    "expected": {
+      "status": "needs_recommendation",
+      "missing": ["recommendation"],
+      "evidenceQuotes": ["Strong SQL", "weak stats", "3/5"],
+      "recommendation": null
+    }
+  }
+]
