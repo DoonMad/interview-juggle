@@ -5,6 +5,8 @@ const when = instant => new Intl.DateTimeFormat('en-IN', {
 }).format(new Date(instant));
 const source = (source, detail) => ({source, detail});
 const noteEvidence = note => source('Panel feedback · ' + note.panelist, '“' + note.text + '” · ' + when(note.at) + ' IST');
+const calendarEvidence = item => source('Calendar import · ' + item.calendar.eventId,
+  'Calendar marked the interview ' + item.status + ' for ' + when(item.startsAt) + ' IST. Source updated ' + when(item.calendar.updatedAt) + ' IST.');
 const rating = text => text.match(/\b([1-5])\s*\/\s*5\b/)?.[1];
 const advance = /\b(?:go ahead|recommend advancing|advance to|move forward|recommend hire|proceed to|strong hire)\b/i;
 const disposition = /\b(?:recommend(?:ation)?\s*[:–-]?\s*(?:advance|advancing|hire|hiring|hold|holding|reject|passing|decline|proceed|yes|no)|no hire|do not (?:hire|advance|proceed)|hold for|reject(?:ed)?|go ahead|move forward|advance to|proceed to)\b/i;
@@ -29,12 +31,14 @@ export function assessNote(note) {
 export function evaluate(interview, history, now) {
   const {id, candidateId, candidate, startsAt, panelists, feedback, signals} = interview;
   const risks = [];
+  if (interview.status === 'cancelled') return risks;
   function risk(kind, severity, title, reason, evidence, nextStep, recipient, draft) {
+    if (interview.calendar) evidence.push(calendarEvidence(interview));
     risks.push({id: id + ':' + kind, interviewId: id, candidateId, kind, severity, title, reason,
       evidence, nextStep, recipient, draft});
   }
   const promise = signals.promise;
-  if (promise && Date.parse(now) > Date.parse(promise.dueAt) && !feedback.some(n => n.panelist === promise.panelist)) {
+  if (promise && startsAt <= promise.at && Date.parse(now) >= Date.parse(promise.dueAt) && !feedback.some(n => n.panelist === promise.panelist)) {
     risk('follow-up','medium','Promised feedback is overdue',
       promise.panelist + ' promised feedback by end of day. No note has arrived.',
       [source('Panelist message · ' + promise.panelist, '“' + promise.quote + '” · ' + when(promise.at) + ' IST.'),
@@ -45,8 +49,8 @@ export function evaluate(interview, history, now) {
   const avail = signals.availability;
   if (avail && panelists.includes(avail.panelist) && startsAt >= avail.start && startsAt < avail.end) {
     risk('panel-conflict','high','Reported leave conflicts with the panel',
-      avail.panelist + ' appears free on the calendar and told the team about leave covering the interview. Coverage needs confirmation.',
-      [source('Calendar', avail.panelist + ' appears ' + avail.calendar.toLowerCase() + ' at ' + when(startsAt) + ' IST.'),
+      avail.panelist + ' reported leave covering the interview. Coverage needs confirmation.',
+      [source('Calendar', avail.panelist + ' appeared ' + avail.calendar.toLowerCase() + ' at ' + when(avail.checkedSlot ?? startsAt) + ' IST.'),
         source('Team chat · ' + avail.panelist, avail.quote),
         source('Interview invite',panelists.join(' and ') + ' are assigned.')],
       'Check whether the remaining panelist can cover or suggest an alternate.',panelists.find(p => p !== avail.panelist) || 'Priyanka',
@@ -65,12 +69,13 @@ export function evaluate(interview, history, now) {
       'Hi ' + candidate + ', thanks for flagging the broken link. We’ll check it with the panel. Could you share a couple of times' + askTime + ' that work for you, in IST? I’ll confirm the slot and send a working link once the panel is available. Thanks, Priyanka');
   }
   if (signals.deadline) {
+    const roundDay = new Intl.DateTimeFormat('en-IN',{weekday:'long',timeZone:TIMEZONE}).format(new Date(startsAt));
     risk('offer-deadline','high','Competing offer has a Monday deadline',
-      'The Friday HR round leaves one working day before the candidate’s Monday deadline.',
+      'The candidate needs to answer a competing offer by Monday. The HR round is scheduled for ' + when(startsAt) + ' IST.',
       [source('Candidate message','“' + signals.deadline.quote + '”'),
         source('Interview invite', 'HR round at ' + when(startsAt) + ' IST.')],
-      'Ask the HR team for a Friday debrief and a decision owner.','HR team',
-      'Hi team, ' + candidate + ' has a Monday response deadline after the Friday HR round. Could you reserve time to debrief on Friday and confirm who can own the next update? Thanks, Priyanka');
+      'Ask the HR team to review timing and name a decision owner.','HR team',
+      'Hi team, ' + candidate + ' has a Monday response deadline and the HR round is scheduled for ' + roundDay + '. Could you review the timing, reserve a debrief and confirm who can own the next update? Thanks, Priyanka');
   }
   for (const panelist of panelists) {
     const notes = feedback.filter(n => n.panelist === panelist);
@@ -113,13 +118,13 @@ export function makeBrief(history, risks) {
   const priorConcern = history.slice(0,-1).flatMap(i => i.feedback).find(n => rating(n.text) && Number(rating(n.text)) <= 2);
   const historicalContext = priorConcern && interview.feedback.some(n => advance.test(n.text)) ?
     ' ' + priorConcern.panelist + ' previously recorded “' + priorConcern.text + '”. Compare both rounds before a decision.' : '';
-  for (const item of [...notes.map(noteEvidence), ...risks.flatMap(r => r.evidence)]) {
+  for (const item of [...notes.map(noteEvidence), ...history.filter(i => i.calendar).map(calendarEvidence), ...risks.flatMap(r => r.evidence)]) {
     unique.set(JSON.stringify(item), item);
   }
   return {
     candidateId: interview.candidateId, candidate: interview.candidate, role: interview.role,
     summary: interview.candidate + ' · ' + interview.role + '. ' + interview.round + ' on ' +
-      when(interview.startsAt) + ' IST with ' + interview.panelists.join(' and ') + '. ' +
+      when(interview.startsAt) + ' IST with ' + interview.panelists.join(' and ') + '. ' + (interview.status === 'cancelled' ? 'Calendar status is cancelled. ' : '') +
       (risks.length ? risks.map(r => r.reason).join(' ') : notes.length ? 'Panel feedback is on file.' : 'No feedback is recorded yet.') + historicalContext,
     interviews: history, risks: risks.map(publicRisk), evidence: [...unique.values()],
     nextSteps: [...new Set(risks.map(r => r.nextStep))]

@@ -32,7 +32,7 @@ export function seedInterviews(now) {
     interview('sneha', 'Sneha Kulkarni', 'Frontend SDE-1', 'Technical round', 1, 16, ['Farhan Qureshi'], [],
       {promise: {panelist: 'Farhan Qureshi', at: time(1, 18), dueAt: time(2, 0), quote: 'will send by EOD'}}),
     interview('vikram', 'Vikram Rao', 'Engineering Manager', 'Panel round', 3, 15, ['Deepa Iyer', 'Arjun Mehta'], [],
-      {availability: {panelist: 'Arjun Mehta', calendar: 'Free', quote: 'I am on leave Thursday and Friday.', start: time(3, 0), end: time(5, 0)}}),
+      {availability: {panelist: 'Arjun Mehta', calendar: 'Free', checkedSlot: time(3, 15), quote: 'I am on leave Thursday and Friday.', start: time(3, 0), end: time(5, 0)}}),
     interview('ananya', 'Ananya Ghosh', 'Data Analyst', 'Technical round', 1, 14, ['Karan Malhotra'],
       [['Karan Malhotra', 'Strong SQL, weak stats, 3/5.']]),
     interview('imran', 'Imran Shaikh', 'Frontend SDE-1', 'Technical round', 2, 17, ['Farhan Qureshi'], [],

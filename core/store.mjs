@@ -16,6 +16,14 @@ function requiredText(value, field, limit) {
   }
   return value.trim();
 }
+function zonedInstant(value, field) {
+  const match = typeof value === 'string' && value.match(/^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/);
+  if (!match || !Number.isFinite(Date.parse(value)) ||
+      new Date(match[1] + 'T00:00:00Z').toISOString().slice(0,10) !== match[1]) {
+    throw failure(400,'invalid_timestamp',field + ' must be an ISO timestamp with an explicit timezone.');
+  }
+  return new Date(value).toISOString();
+}
 function publicInterview({signals, ...interview}) {
   return {...interview, feedbackAssessment: interview.feedback.map(assessNote)};
 }
@@ -36,6 +44,7 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
   db.exec(`PRAGMA busy_timeout=5000;
     PRAGMA foreign_keys=ON;
     CREATE TABLE IF NOT EXISTS interviews(id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL, payload TEXT NOT NULL);
+    CREATE UNIQUE INDEX IF NOT EXISTS interviews_calendar_event ON interviews(json_extract(payload,'$.calendar.eventId'));
     CREATE TABLE IF NOT EXISTS actions(
       id TEXT PRIMARY KEY, interview_id TEXT NOT NULL REFERENCES interviews(id), kind TEXT NOT NULL,
       fingerprint TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, decided_at TEXT
@@ -82,6 +91,12 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
   }
   function stale(id, at) {
     db.prepare("UPDATE actions SET status='stale', decided_at=? WHERE id=? AND status='pending'").run(at, id);
+  }
+  function saveInterview(item, at) {
+    db.prepare('UPDATE interviews SET payload=? WHERE id=?').run(JSON.stringify(item),item.id);
+    db.prepare("UPDATE actions SET status='stale',decided_at=? WHERE status='pending' AND interview_id IN (SELECT id FROM interviews WHERE candidate_id=?)")
+      .run(at,item.candidateId);
+    return publicInterview(item);
   }
   function stillCurrent(row, at) {
     const item = readInterview(row.interview_id);
@@ -168,13 +183,34 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
         const name = requiredText(panelist,'panelist',100);
         if (!item.panelists.includes(name)) throw failure(400,'invalid_panelist','Choose a panelist assigned to this interview.');
         const note = requiredText(text,'feedback',4000);
+        if (item.status === 'cancelled') throw failure(409,'interview_cancelled','Feedback is closed for a cancelled interview.');
         if (Date.parse(item.startsAt) > Date.parse(at)) throw failure(409,'interview_upcoming','Feedback opens when the interview starts.');
         if (item.feedback.some(n => n.panelist === name && n.text === note)) return publicInterview(item);
         item.feedback.push({panelist: name, text: note, at});
-        db.prepare('UPDATE interviews SET payload=? WHERE id=?').run(JSON.stringify(item),item.id);
-        db.prepare("UPDATE actions SET status='stale',decided_at=? WHERE status='pending' AND interview_id IN (SELECT id FROM interviews WHERE candidate_id=?)")
-          .run(at,item.candidateId);
-        return publicInterview(item);
+        return saveInterview(item,at);
+      });
+    },
+    syncCalendar({interviewId,eventId,startsAt,status,updatedAt} = {}) {
+      return transaction(() => {
+        const item = readInterview(interviewId);
+        const event = requiredText(eventId,'calendar event ID',256);
+        const startTime = zonedInstant(startsAt,'startsAt');
+        const revision = zonedInstant(updatedAt,'updatedAt');
+        if (!['scheduled','cancelled'].includes(status)) throw failure(400,'invalid_status','Calendar status must be scheduled or cancelled.');
+        const bound = db.prepare("SELECT id FROM interviews WHERE json_extract(payload,'$.calendar.eventId')=?").get(event);
+        if ((bound && bound.id !== item.id) || (item.calendar && item.calendar.eventId !== event)) {
+          throw failure(409,'calendar_event_conflict','This calendar event or interview is already bound to another record.');
+        }
+        if (item.calendar && revision <= item.calendar.updatedAt) {
+          if (revision === item.calendar.updatedAt && (status !== item.status || startTime !== item.startsAt)) {
+            throw failure(409,'calendar_revision_conflict','The same calendar revision contains conflicting changes.');
+          }
+          return publicInterview(item);
+        }
+        item.startsAt = startTime;
+        item.status = status;
+        item.calendar = {eventId:event, updatedAt:revision};
+        return saveInterview(item,clock());
       });
     },
     close() { db.close(); }

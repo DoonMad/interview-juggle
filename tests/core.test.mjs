@@ -146,3 +146,40 @@ test('feedback is attributed and limited to started interviews', t => {
   assert.equal(store.brief('ananya').risks.length,0);
   assert.throws(() => store.brief('absent'),{code:'candidate_not_found'});
 });
+
+test('calendar revisions are bound to an interview and preserve the freshest schedule', t => {
+  const store = fixture(t);
+  const input = {interviewId:'i-vikram',eventId:'calendar-vikram',status:'scheduled',
+    startsAt:'2026-12-12T14:00:00+05:30',updatedAt:'2026-12-09T08:15:00+05:30'};
+  const draft = store.propose({interviewId:'i-vikram',kind:'panel-conflict'});
+  const rescheduled = store.syncCalendar(input);
+  assert.equal(rescheduled.startsAt,'2026-12-12T08:30:00.000Z');
+  assert.deepEqual(store.syncCalendar(input),rescheduled);
+  assert.deepEqual(store.syncCalendar({...input,updatedAt:'2026-12-08T09:30:00Z',status:'cancelled'}),rescheduled);
+  assert.throws(() => store.syncCalendar({...input,status:'cancelled'}),{code:'calendar_revision_conflict'});
+  assert.throws(() => store.syncCalendar({...input,interviewId:'i-imran'}),{code:'calendar_event_conflict'});
+  assert.throws(() => store.syncCalendar({...input,eventId:'another'}),{code:'calendar_event_conflict'});
+  const brief = store.brief('vikram');
+  assert.deepEqual(brief.risks,[]);
+  assert.ok(brief.evidence.some(e => e.source.includes('calendar-vikram')));
+  assert.throws(() => store.decide({actionId:draft.id,approve:true}),{code:'stale_action'});
+  assert.throws(() => store.syncCalendar({...input,startsAt:'2026-02-30T15:00:00Z'}),{code:'invalid_timestamp'});
+  assert.throws(() => store.syncCalendar({...input,updatedAt:'2026-12-09T12:00'}),{code:'invalid_timestamp'});
+  assert.throws(() => store.syncCalendar({...input,status:'finished'}),{code:'invalid_status'});
+});
+
+test('cancelled rounds stay visible but cannot be nudged or accept late feedback', t => {
+  const store = fixture(t);
+  const request = {interviewId:'i-sneha',kind:'follow-up'};
+  const a = store.propose(request);
+  const calendar = {interviewId:request.interviewId,eventId:'calendar-sneha',status:'cancelled',
+    startsAt:'2026-12-08T16:00:00+05:30',updatedAt:'2026-12-09T08:00:00+05:30'};
+  store.syncCalendar(calendar);
+  assert.equal(store.snapshot().interviews.find(i => i.id === request.interviewId).status,'cancelled');
+  assert.equal(store.brief('sneha').risks.length,0);
+  assert.throws(() => store.propose(request),{code:'risk_unavailable'});
+  assert.throws(() => store.decide({actionId:a.id,approve:true}),{code:'stale_action'});
+  assert.throws(() => store.feedback({interviewId:request.interviewId,panelist:'Farhan Qureshi',text:'Seen.'}),{code:'interview_cancelled'});
+  store.syncCalendar({...calendar,status:'scheduled',updatedAt:'2026-12-09T09:00:00+05:30',startsAt:'2026-12-11T09:00:00+05:30'});
+  assert.equal(store.brief('sneha').risks.length,0);
+});
