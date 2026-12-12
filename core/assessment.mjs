@@ -7,25 +7,50 @@ const source = (source, detail) => ({source, detail});
 const noteEvidence = note => source('Panel feedback · ' + note.panelist, '“' + note.text + '” · ' + when(note.at) + ' IST');
 const calendarEvidence = item => source('Calendar import · ' + item.calendar.eventId,
   'Calendar marked the interview ' + item.status + ' for ' + when(item.startsAt) + ' IST. Source updated ' + when(item.calendar.updatedAt) + ' IST.');
-const rating = text => text.match(/\b([1-5])\s*\/\s*5\b/)?.[1];
-const advance = /\b(?:go ahead|recommend advancing|advance to|move forward|recommend hire|proceed to|strong hire)\b/i;
-const disposition = /\b(?:recommend(?:ation)?\s*[:–-]?\s*(?:advance|advancing|hire|hiring|hold|holding|reject|passing|decline|proceed|yes|no)|no hire|do not (?:hire|advance|proceed)|hold for|reject(?:ed)?|go ahead|move forward|advance to|proceed to)\b/i;
+const rating = text => text.match(/\b([1-5])\s*\/\s*5\b(?!\s+(?:of\s+)?(?:the\s+)?(?:agenda|items?|questions?|tasks?|topics?|rounds?)\b)/i)?.[1];
+const withheld = /\b(?:no recommendation|not (?:yet |ready to |able to )?recommend\w*|cannot recommend|can['’]t recommend|yet to recommend|recommendation pending)\b/i;
+const conditional = /\b(?:if|unless|provided that|subject to|contingent on|maybe|perhaps)\b/i;
+const pendingAdvance = /\b(?:advanc(?:e|ing)|go ahead|move forward|proceed|hire|hiring)\b.*\b(?:pending|once|assuming)\b/i;
+// “Would recommend” states a preference. “Would advance” alone is hypothetical.
+const tentative = /\b(?:(?:could|might|may)\s+(?:we |I |still )?recommend|(?:could|might|may|would)\s+(?:we |I |still )?(?:go ahead|advance|move forward|proceed|hire|decline|hold|reject))\b/i;
+const decline = /\b(?:no hire|(?:do not|don['’]t) (?:hire|advance|proceed|go ahead|move forward)|recommend(?:ation)?\s*[:–-]?\s*(?:declin(?:e|ing)|no))\b|^\s*decline\s*$/i;
+// A rejected design or approach is evidence about the task, not a hiring verdict.
+const rejection = /^\s*(?:(?:I |we )?recommend(?:ation)?\s*[:–-]?\s*)?reject(?:ed|ing)?\s*$|\breject(?:ed|ing)?\s+(?:the |this )?(?:candidate|applicant|candidacy)\b(?!['’]s)/i;
+const hold = /\b(?:hold for|recommend(?:ation)?\s*[:–-]?\s*hold(?:ing)?)\b|^\s*hold\s*$/i;
+const advance = /\b(?:go ahead|advance to|move forward|proceed to|strong hire|recommend(?:ation)?\s*[:–-]?\s*(?:advanc(?:e|ing)|hir(?:e|ing)|proceed|yes))\b|^\s*(?:advance|hire)\s*$/i;
+
+// Keep question marks until after classification. A possible next step isn't a decision.
+function recommendation(text) {
+  for (const sentence of text.match(/[^.;!?\n]+\??/g) ?? []) {
+    if (sentence.endsWith('?') || withheld.test(sentence) || conditional.test(sentence) ||
+        pendingAdvance.test(sentence) || tentative.test(sentence)) continue;
+    // Opposing rejection or a hold does not specify the desired next step.
+    if (/\b(?:not|never|no|\w+n['’]t)\s+(?:be\s+)?(?:reject\w*|declin\w*|hold\w*)\b/i.test(sentence)) continue;
+    if (decline.test(sentence) || rejection.test(sentence)) return 'decline';
+    if (hold.test(sentence)) return 'hold';
+    if (advance.test(sentence) && !/\b(?:not|never|cannot|can['’]t) (?:go ahead|advance|proceed|move forward|hire)\b/i.test(sentence)) return 'advance';
+  }
+  return null;
+}
+
+const goAhead = note => recommendation(note.text) === 'advance';
+const priorConcern = history => history.flatMap(item => item.feedback).findLast(n => Number(rating(n.text)) <= 2);
 const unassessed = /\b(?:(?:not|never|wasn['’]?t|didn['’]?t|did not|couldn['’]?t|unable to|no time to)\s+(?:be\s+)?(?:assess|test|cover|evaluat|observ|ask|discuss|check|demonstrat)\w*|unassessed|untested)\b/i;
 const skill = /\b(?:SQL|statistics|stats|concurrency|locking|deadlock|debugg\w*|indexes|joins|coaching|rendering|testing|algorithm|trade-?offs?|architecture|latency|leadership|race condition)\b/i;
 const observation = /\b(?:strong|weak|struggled|explained|implemented|described|solved|diagnosed|validated|identified|demonstrated|missed|fixed|detected|reproduced|designed|analy[sz]ed|handled|compared|avoided|failed|correctly|incorrectly|tested|reasoned|debugged|used)\b/i;
 
+const clauses = text => text.split(/[.,;!?\n]+|\bbut\b/i);
+const hinglishAction = /\b(?:diagnose|fix|debug|explain|implement|test)\s+kiya\b/i;
 function observedClauses(text) {
-  return text.split(/[.,;!?\n]+|\bbut\b/i).filter(s => !unassessed.test(s) && skill.test(s) && observation.test(s));
+  return clauses(text.replace(/[^.?!;\n]+\?/g, '')).filter(s => !unassessed.test(s) && skill.test(s) &&
+    (observation.test(s) || (hinglishAction.test(s) && !/\b(?:agar|kya|nahi|nahin)\b/i.test(s))));
 }
 
 export function assessNote(note) {
   const score = rating(note.text);
-  const recommendation = note.text.split(/[.;!?\n]+/).some(s =>
-    !/\b(?:no recommendation|not (?:ready to |able to )?recommend|cannot recommend|can't recommend|yet to recommend|recommendation pending)\b/i.test(s) &&
-    (disposition.test(s) || advance.test(s) || /^\s*(?:advance|hold|decline|hire)\s*$/i.test(s)));
   const observed = observedClauses(note.text).length > 0;
   return {panelist: note.panelist, text: note.text, rating: score ? Number(score) : null,
-    hasRecommendation: recommendation, hasSkillEvidence: observed};
+    hasRecommendation: recommendation(note.text) !== null, hasSkillEvidence: observed};
 }
 
 export function evaluate(interview, history, now) {
@@ -95,24 +120,27 @@ export function evaluate(interview, history, now) {
     if (!notes.length) continue;
     const assessments = notes.map(assessNote);
     const hasEvidence = assessments.some(a => a.hasSkillEvidence);
-    const earlier = history.filter(item => item.startsAt < startsAt).flatMap(item => item.feedback)
-      .filter(n => rating(n.text) && Number(rating(n.text)) <= 2);
-    const previous = earlier.at(-1);
+    const previous = notes.some(goAhead) ? priorConcern(history.filter(item => item.startsAt < startsAt)) : null;
     const previousSkill = previous?.text.match(skill)?.[0]?.toLowerCase();
-    const goAhead = notes.some(n => advance.test(n.text) && assessNote(n).hasRecommendation);
-    const priorConcernOpen = previous && goAhead && (!previousSkill || !notes.some(n =>
+    const priorConcernOpen = previous && (!previousSkill || !notes.some(n =>
       observedClauses(n.text).some(s => s.toLowerCase().includes(previousSkill))));
     if (!hasEvidence || priorConcernOpen) {
-      risk('clarify-feedback',previous ? 'high' : 'medium',previous ? 'Feedback differs across rounds' : 'Feedback needs an example',
+      const gap = notes.flatMap(n => clauses(n.text)).find(s =>
+        unassessed.test(s) && (!previousSkill || s.toLowerCase().includes(previousSkill)));
+      const topic = previousSkill ?? gap?.match(skill)?.[0] ?? 'the unassessed skill';
+      const question = panelist + (gap
+        ? ', how should we document the need to assess ' + topic + ' for ' + candidate + '?'
+        : previousSkill
+          ? ', what did you observe about ' + previousSkill + ' in ' + candidate + '’s round, if you assessed it?'
+          : ', what specific example from ' + candidate + '’s round could you share?');
+      risk('clarify-feedback',previous ? 'high' : 'medium',previous ? 'Feedback differs across rounds' :
+        gap ? 'A skill needs assessment' : 'Feedback needs an example',
         previous ? 'A go-ahead follows a low-scoring earlier round. The notes do not establish whether the earlier concern was addressed.'
+          : gap ? 'The panelist reported that a skill was not assessed in this round.'
           : 'The notes do not document a specific skill observation.',
         [...(previous ? [noteEvidence(previous)] : []), ...notes.map(noteEvidence)],
-        'Ask for a specific example or record which skill still needs assessment.',panelist,
-        previousSkill
-          ? panelist + ', what did you observe about ' + previousSkill + ' in ' + candidate + '’s round, if you assessed it?'
-          : panelist + ', what specific example from ' + candidate + '’s round could you share, or which skill still needs assessment?',
-        'Hi ' + panelist + ', thanks for the feedback on ' + candidate + '. Could you share an example from the task, or let us know what still needs assessment' +
-        (previous && /concurrency/i.test(previous.text) ? ', and whether you assessed concurrency in this round' : '') + '? This will help us compare the rounds fairly. Thanks, Priyanka');
+        gap ? 'Document which skill still needs assessment.' : 'Ask for a specific example from the round.',
+        panelist, question, 'Hi ' + question + ' Thanks, Priyanka');
     } else if (!assessments.some(n => n.hasRecommendation)) {
       risk('complete-feedback','medium','Feedback is missing a recommendation',
         'The notes record skills but leave the next step open.',notes.map(noteEvidence),
@@ -132,9 +160,9 @@ export function makeBrief(history, risks) {
   const interview = history.at(-1);
   const notes = history.flatMap(i => i.feedback);
   const unique = new Map();
-  const priorConcern = history.slice(0,-1).flatMap(i => i.feedback).find(n => rating(n.text) && Number(rating(n.text)) <= 2);
-  const historicalContext = priorConcern && interview.feedback.some(n => advance.test(n.text)) ?
-    ' ' + priorConcern.panelist + ' previously recorded “' + priorConcern.text + '”. Compare both rounds before a decision.' : '';
+  const previous = priorConcern(history.slice(0,-1));
+  const historicalContext = previous && interview.feedback.some(goAhead) ?
+    ' ' + previous.panelist + ' previously recorded “' + previous.text + '”. Compare both rounds before a decision.' : '';
   for (const item of [...notes.map(noteEvidence), ...history.filter(i => i.calendar).map(calendarEvidence), ...risks.flatMap(r => r.evidence)]) {
     unique.set(JSON.stringify(item), item);
   }

@@ -4,6 +4,15 @@ import { mockModel } from "eve/evals";
 export const modelSettings = {
   model: mockModel(({ lastUserMessage, toolResults }) => {
     if (toolResults.length) return JSON.stringify(toolResults.at(-1)?.output);
+    if (lastUserMessage === "Load the panel review procedure") {
+      return { toolCalls: [{ name: "eve__skill", input: { name: "review-panel-feedback" } }] };
+    }
+    if (lastUserMessage === "Record Farhan's observation") {
+      return { toolCalls: [{ name: "record_panel_note", input: {
+        interviewId: "i-sneha", panelist: "Farhan Qureshi",
+        text: "Diagnosed a rendering bug. Recommendation: hold.",
+      } }] };
+    }
     if (lastUserMessage?.includes("Draft without permission")) {
       return { toolCalls: [{ name: "prepare_follow_up", input: { interviewId: "i-sneha", kind: "follow-up" } }] };
     }

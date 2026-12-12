@@ -20,16 +20,20 @@ function focusedQuestion(reply, risk) {
   if (question.length > 330 || !/^[^\n\r.!?<>]+\?$/.test(question)) return null
   const address = risk.owner + ', '
   const body = question.startsWith(address) ? question.slice(address.length) : question
+  if (risk.kind.includes('feedback') || risk.kind === 'follow-up') {
+    // Names in the source identify the subject, not an authorised recipient.
+    // Accept only direct requests for the owner's observation on the named skill.
+    // Other internal requests must use the exact tracker wording checked above.
+    const topic = risk.clarificationQuestion.match(/what did you observe about (.+?) in .+ round, if you assessed it\?$/i)?.[1]
+    const request = body.match(/^(?:what did you observe about |(?:could|would|can) you (?:share|describe) what you observed about |did you assess )([\p{L} -]+?)(?: in this round)?\?$/iu)
+    return topic && request && request[1].toLowerCase() === topic.toLowerCase() ? question : null
+  }
   if (!/^(?:could you|would you|can you|did you|do you|what|which|who|when|how|was|were|is|are)\b/i.test(body)) return null
   const reference = new Set(words(risk.clarificationQuestion))
   const tokens = words(body)
   // New names, dates, competencies and logistical issues require a fresh tracker record.
   if (tokens.some(word => !neutral.has(word) && !reference.has(word))) return null
   if (!tokens.some(word => reference.has(word) && !neutral.has(word))) return null
-  if (reference.has('concurrency') && !tokens.includes('concurrency')) return null
-  if (risk.kind.includes('feedback') || risk.kind === 'follow-up') {
-    if (/\b(schedule|scheduling|scheduled|reschedule|slot|availability|time|calendar|meet|when)\b/i.test(body)) return null
-  }
   return question
 }
 
