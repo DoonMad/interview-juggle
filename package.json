@@ -11,6 +11,7 @@
     "build": "eve build",
     "dev": "eve dev --host 127.0.0.1 --no-default-extensions",
     "demo": "node web/server.mjs",
+    "demo:ai": "node web/server.mjs --connected",
     "pilot": "node web/server.mjs --pilot",
     "test": "node --test tests/*.test.mjs",
     "eval": "eve eval",

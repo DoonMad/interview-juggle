@@ -36,7 +36,15 @@ Open **http://127.0.0.1:4173**. The local dashboard and SQLite tracker work with
 - **Recruiter:** “Why is Vikram on the queue?” **Agent:** “Arjun appears free on the calendar. In team chat he said he will be on leave Thursday and Friday. Ask Deepa about coverage before changing the invitation.”
 - **Recruiter:** “Prepare a reply to Imran.” **Agent:** shows Imran as the recipient and a logistical acknowledgement asking about Thursday availability. **Recruiter:** “Record the delivery.” Eve requests approval. The accepted action appears in the local outbox.
 
-To enable **Ask Eve** inside the manager brief, start the dashboard with the process variable `EVE_AGENT_URL` set to the local Eve origin. In PowerShell run `$env:EVE_AGENT_URL="http://127.0.0.1:2000"` before `npm run demo`. The tracker supplies the owner and evidence. Eve proposes a single question. The dashboard labels the tracker fallback if the model supplies an unsuitable answer.
+Keep the model and Eve terminals open. Start the dashboard in a third terminal with `npm run demo:ai` instead of `npm run demo`. It checks Eve at `http://127.0.0.1:2000` before listening. Override `EVE_AGENT_URL` if Eve printed a different loopback origin. Use the same mode and database file as Eve. Refresh an already open dashboard. A ready runtime still needs a working model.
+
+**Ask Eve** in the manager brief is read-only and proposes one question. The dashboard labels a tracker fallback if the model supplies an unsuitable answer. For conversational scheduling, use the **Eve terminal**. Check each approval against the intended date, IST time, candidate, panelist and optional deadline. Deny any mismatch. Refresh the roster after each approved change.
+
+Try these messages in one Eve session with a fresh demo database, checking the roster after each step.
+
+1. “Schedule a Case study interview for new candidate Tara Desai, ID qa-742, role Data Analyst, panelist Dev Kale, Friday 11 December 2026 at 10:00 IST. No competing offer.”
+2. “Move that interview to 15:30 IST on the same day.” If needed, give the full timestamp `2026-12-11T15:30:00+05:30`.
+3. “Cancel that interview.” Deny first, verify it remains scheduled, then request cancellation again and approve.
 
 ## Features and commands
 

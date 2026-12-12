@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import test from 'node:test';
 import {Worker} from 'node:worker_threads';
+import {bookingReceipt} from '../agent/lib/store.ts';
 import {DEMO_NOW, openStore} from '../core/store.mjs';
 
 const booking = {
@@ -392,4 +393,15 @@ test('a 300-interview backlog keeps each missing note and recommendation with it
   assert.equal(risks.length, 200);
   assert.deepEqual(new Map(risks.map(r => [r.interviewId, [r.owner, r.kind]])), expected);
   assert.deepEqual(actions, []);
+});
+
+test('Eve receipts keep the stored instant and report the correct IST day and time', () => {
+  const item = {candidate:'Tara Desai', round:'Case study', startsAt:'2026-12-11T19:00:00.000Z'};
+  for (const action of ['Recorded','Rescheduled','Cancelled']) {
+    const receipt = bookingReceipt(item, action);
+    assert.equal(receipt.startsAt, '2026-12-12T00:30:00.000+05:30');
+    assert.equal(Date.parse(receipt.startsAt), Date.parse(item.startsAt));
+    assert.match(receipt.confirmation, /12 December 2026 at 12:30:00 am IST/i);
+    assert.ok(receipt.confirmation.startsWith(action));
+  }
 });
