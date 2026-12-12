@@ -44,7 +44,8 @@ PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are 
 - [x] Reproduce and fix both [cross-round regressions](https://github.com/DoonMad/interview-juggle/pull/9#discussion_r4898115240) in `3bf551c`. Both now preserve Neha's attributed concurrency concern and direct the question to Arjun. Conditional and withheld recommendations remain open.
 - [x] Test the combined sources on Node 26.15.0. All 12 benchmark and 31 application tests passed. The revised extractor scored 54/60 with the old tracker and 60/60 with the proposed fixes. These are 12 development cases with scripted reply probes.
 - [x] Run `node scripts/package-agent.mjs` and verify the extracted agent-only ZIP. It passed 25 Node tests, 23 offline Eve checks, type checking and the build.
-- [ ] Review and merge #9 first. Rerun #7 on the updated main and merge it after review. On the old runtime the disclosure probe and its parent fail.
+- [x] Merge [#9](https://github.com/DoonMad/interview-juggle/pull/9) at `bcd9a50`, then [#7](https://github.com/DoonMad/interview-juggle/pull/7) at `98eeed2`. [Issue #1](https://github.com/DoonMad/interview-juggle/issues/1) is closed.
+- [x] Verify merged `main` on Node 26.15.0. All 43 tests passed, the 12 development cases scored 60/60, and all 29 files in the tested agent ZIP matched the packaged sources.
 - [ ] Rehearse the final agent with a live model before submitting the single ZIP.
 
 ## Stitch redesign checkpoint
