@@ -18,3 +18,5 @@ A dependency audit flagged an older just-bash dependency chain. Moving from 3.6.
 
 ## Release checkpoint
 At code revision 107303f a clean private clone completed npm ci, followed by tests under Node 26.15.0. All 22 domain, adapter and UI/HTTP tests passed. TypeScript exited 0. The offline Eve suite passed both evaluations and all 14 gates. The production build exited 0. The source-only ZIP was also generated from a clean checkout during release testing. The dependency audit found zero known vulnerabilities after the patch. The manually dispatched remote CI workflow has not been run.
+
+The source ZIP for merge commit 7ecdea8 contained 70 entries. After extracting it into a fresh directory, the web entry point served HTTP 200, 30 interviews and six risks. ZIP SHA-256 is 47110b7a201718e0f1b4e2d9c5b6ba24b5b1eeff6b2672562a568936a1f66770. The final 57.92-second H.264 walkthrough was decoded with FFmpeg and visually checked at six sampled frames. Its interview writes were isolated from the main demo database.
