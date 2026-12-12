@@ -164,7 +164,7 @@ test('local workspace serves its UI, source evidence, draft decisions and refres
   const { get, post } = await setup(t)
   const index = await get('/')
   assert.match(await index.text(), /The Interview Juggle/)
-  for (const path of ['/app.js', '/styles.css']) assert.equal((await get(path)).status, 200)
+  for (const path of ['/app.js', '/assistant.js', '/styles.css']) assert.equal((await get(path)).status, 200)
   const queue = await (await get('/api/snapshot')).json()
   assert.equal(queue.interviews.length, 30)
   assert.equal(queue.risks.length, 6)

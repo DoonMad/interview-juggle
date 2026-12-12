@@ -1,5 +1,9 @@
 # Verification
 
+## Recruiter assistant
+
+On an isolated demo dashboard in Chrome, verified the waiting list, live Ask Eve for Rohit, routing to evidence, pending-draft empty state and three feedback rows. At 320px the dialog fit without horizontal scrolling. Moved a synthetic interview to Monday 10:00 IST and confirmed cancellation in its brief. Resolved Ananya's risk via a separate HTTP request and verified the stale search result could no longer open it. Node tests cover namesakes, waiting scope, resolved drafts, private-note exclusion, weekends, partial overlaps and cancelled slots.
+
 ## Live scheduling rehearsal, 12 December 2026
 
 Eve 1.11.0 and local Qwen3-4B used the same demo SQLite file as the dashboard. The test client checked approval inputs against the intended booking and read the dashboard snapshot before and after each decision. Tara Desai (qa-742) was recorded for 11 December at 10:00 IST, moved to 15:30 in the same conversation, kept scheduled on denial, then cancelled after a separate request and approval. No offer deadline or outbound action was recorded. A separate dashboard Ask Eve request returned an accepted question for Arjun about Rohit's concurrency evidence.
