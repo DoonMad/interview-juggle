@@ -40,3 +40,7 @@ PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are 
 - [x] Open [PR #7](https://github.com/DoonMad/interview-juggle/pull/7) from `feature/ai-ml` into `main` and link issue #1.
 
 - [ ] Review and merge PR #7. GitHub reports the branch is mergeable, and its GitGuardian check passed.
+
+## Stitch redesign checkpoint
+
+The redesigned recruiter workspace is on `feature/stitch-redesign`. The [Stitch concept](https://stitch.withgoogle.com/projects/4874410994912655899) informed the responsive layout, evidence cards and approval flow. The frontend keeps the existing API and tracker behavior. Test coverage and the preview are recorded in [TEST_REPORT.md](TEST_REPORT.md#stitch-frontend-redesign). Abdul’s benchmark is tracked separately in [PR #7](https://github.com/DoonMad/interview-juggle/pull/7).
