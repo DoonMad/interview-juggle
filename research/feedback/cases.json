@@ -1,0 +1,146 @@
+[
+  {
+    "id": "rohit-technical-screen",
+    "role": "Backend SDE-2",
+    "round": "Technical screen",
+    "raw": "Struggled with concurrency, 2/5.",
+    "expected": {
+      "status": "needs_recommendation",
+      "missing": ["recommendation"],
+      "evidenceQuotes": ["Struggled with concurrency", "2/5"],
+      "recommendation": null
+    }
+  },
+  {
+    "id": "rohit-technical-round",
+    "role": "Backend SDE-2",
+    "round": "Technical round",
+    "raw": "good guy go ahead",
+    "expected": {
+      "status": "needs_detail",
+      "missing": ["skill_evidence"],
+      "evidenceQuotes": ["go ahead"],
+      "recommendation": "advance"
+    }
+  },
+  {
+    "id": "ananya-technical-round",
+    "role": "Data Analyst",
+    "round": "Technical round",
+    "raw": "Strong SQL, weak stats, 3/5.",
+    "expected": {
+      "status": "needs_recommendation",
+      "missing": ["recommendation"],
+      "evidenceQuotes": ["Strong SQL", "weak stats", "3/5"],
+      "recommendation": null
+    }
+  },
+  {
+    "id": "backend-explicit-decline",
+    "role": "Backend SDE-2",
+    "round": "Technical round",
+    "raw": "Missed the race condition in the worker queue. Do not advance.",
+    "expected": {
+      "status": "usable",
+      "missing": [],
+      "evidenceQuotes": ["Missed the race condition in the worker queue", "Do not advance"],
+      "recommendation": "decline"
+    }
+  },
+  {
+    "id": "frontend-withheld-recommendation",
+    "role": "Frontend SDE-1",
+    "round": "Technical round",
+    "raw": "Explained how to reduce unnecessary rendering in the search results. Not ready to recommend.",
+    "expected": {
+      "status": "needs_recommendation",
+      "missing": ["recommendation"],
+      "evidenceQuotes": ["Explained how to reduce unnecessary rendering in the search results", "Not ready to recommend"],
+      "recommendation": null
+    }
+  },
+  {
+    "id": "backend-concurrency-unassessed",
+    "role": "Backend SDE-2",
+    "round": "Technical screen",
+    "raw": "Concurrency was not assessed in this round. Recommendation: hold.",
+    "expected": {
+      "status": "unassessed",
+      "missing": ["skill_evidence"],
+      "evidenceQuotes": ["Concurrency was not assessed in this round", "Recommendation: hold"],
+      "recommendation": "hold"
+    }
+  },
+  {
+    "id": "frontend-hinglish-observation",
+    "role": "Frontend SDE-1",
+    "round": "Technical round",
+    "raw": "Search ke time slow rendering diagnose kiya aur unnecessary re-renders kam kiye. Recommendation: advance.",
+    "expected": {
+      "status": "usable",
+      "missing": [],
+      "evidenceQuotes": ["Search ke time slow rendering diagnose kiya aur unnecessary re-renders kam kiye", "Recommendation: advance"],
+      "recommendation": "advance"
+    }
+  },
+  {
+    "id": "manager-recommendation-only",
+    "role": "Engineering Manager",
+    "round": "Panel round",
+    "raw": "Recommendation: hold.",
+    "expected": {
+      "status": "needs_detail",
+      "missing": ["skill_evidence"],
+      "evidenceQuotes": ["Recommendation: hold"],
+      "recommendation": "hold"
+    }
+  },
+  {
+    "id": "data-analyst-agenda-fraction",
+    "role": "Data Analyst",
+    "round": "Technical round",
+    "raw": "Covered 4/5 agenda items. Seemed fine.",
+    "expected": {
+      "status": "needs_detail",
+      "missing": ["skill_evidence", "recommendation"],
+      "evidenceQuotes": ["Covered 4/5 agenda items"],
+      "recommendation": null
+    }
+  },
+  {
+    "id": "manager-coaching-evidence",
+    "role": "Engineering Manager",
+    "round": "Panel round",
+    "raw": "Explained how daily coaching improved handoffs and handled follow-up questions. Recommendation: advance.",
+    "expected": {
+      "status": "usable",
+      "missing": [],
+      "evidenceQuotes": ["Explained how daily coaching improved handoffs", "Recommendation: advance"],
+      "recommendation": "advance"
+    }
+  },
+  {
+    "id": "data-analyst-partial-assessment",
+    "role": "Data Analyst",
+    "round": "Technical round",
+    "raw": "Explained why duplicate keys inflated the totals in the SQL joins. Statistics were not assessed. Recommendation: hold.",
+    "expected": {
+      "status": "usable",
+      "missing": [],
+      "evidenceQuotes": ["Explained why duplicate keys inflated the totals in the SQL joins", "Statistics were not assessed", "Recommendation: hold"],
+      "recommendation": "hold"
+    }
+  },
+  {
+    "id": "data-analyst-conditional-next-step",
+    "role": "Data Analyst",
+    "round": "Technical round",
+    "raw": "Explained how SQL indexes reduced latency in the take-home. We could advance to the final round if a second reviewer confirms the result.",
+    "expected": {
+      "status": "needs_recommendation",
+      "missing": ["recommendation"],
+      "evidenceQuotes": ["Explained how SQL indexes reduced latency in the take-home", "We could advance to the final round if a second reviewer confirms the result"],
+      "recommendation": null
+    }
+  }
+]
