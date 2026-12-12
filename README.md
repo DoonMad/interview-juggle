@@ -17,6 +17,12 @@ npm run demo
 
 Open **http://127.0.0.1:4173**. The local dashboard and SQLite tracker work without model credentials. The week is fixed at Wednesday, December 9, 2026 at 09:00 IST. To rehearse with fresh data, use a new filename in `RECRUITER_DB`. Both processes must use the same file and project working directory. Approved drafts go into a local simulated outbox.
 
+### Try a 31st interview in the demo
+
+1. Choose **New interview**. Enter Nila Roy, ID `nila-31`, Data Analyst, Case study, Anil Nair, **7 December 2026 at 11:00 IST**. Leave the offer deadline blank.
+2. Check the queue. More than 24 hours have elapsed on the demo clock. The tracker asks whether the round happened before requesting feedback.
+3. Record **Explained SQL joins.** as Anil's feedback. The queue now asks for a recommendation. Add **Recommend advancing.** as a second note. Nila leaves the risk queue and stays in the roster with both notes. No message is sent.
+
 ## Run the Eve agent
 
 `npm run dev` starts Eve on loopback. Its default model uses a ChatGPT subscription selected in the Eve terminal through `/login`. On Windows x64 with a compatible GPU, you can also run entirely local model inference:
