@@ -11,6 +11,17 @@ test('conditions, withheld recommendations and questions keep the next step open
   t.after(() => store.close());
   for (const text of [
     'We could advance to the final round if a second reviewer confirms the result.',
+    'I would recommend advancing if the next review goes well.',
+    'Would recommend advancing subject to a second review.',
+    'Would recommend advancing pending a second review.',
+    'I would recommend advancing once we have a second review.',
+    'I might recommend advancing.',
+    'Would you recommend advancing?',
+    'I would not recommend advancing yet.',
+    'Rejected the first approach.',
+    'The candidate rejected the nested-loop approach.',
+    'Recommend rejecting the first design.',
+    'Rejected the candidate’s first design.',
     'Not ready to recommend advancing.',
     'Should we go ahead?',
     'We should not reject.',
@@ -22,13 +33,38 @@ test('conditions, withheld recommendations and questions keep the next step open
   }
 });
 
+for (const [scenario, text] of [
+  ['a polite recommendation', 'Explained SQL joins. Would recommend advancing.'],
+  ['a rejected technical approach', 'Rejected the first approach. Explained SQL joins. Recommend advancing.']
+]) {
+  test(scenario + ' keeps Neha’s earlier concurrency concern visible', () => {
+    const history = seedInterviews(DEMO_NOW).filter(i => i.candidateId === 'rohit');
+    const latest = history.at(-1);
+    // Replace the seed go-ahead so it cannot mask a missing recommendation.
+    latest.feedback[0].text = text;
+    const risks = evaluate(latest, history, DEMO_NOW);
+    assert.deepEqual(risks.map(r => r.kind), ['clarify-feedback']);
+    const [risk] = risks;
+    assert.equal(risk.recipient, 'Arjun Mehta');
+    assert.match(risk.clarificationQuestion, /concurrency/i);
+    assert.ok(risk.evidence.some(e => e.source === 'Panel feedback · Neha Singh' &&
+      e.detail.includes('Struggled with concurrency, 2/5.')));
+    assert.match(makeBrief(history, risks).summary, /Neha Singh previously recorded “Struggled with concurrency, 2\/5\.”/);
+  });
+}
+
 test('only an explicit go-ahead conflicts with an earlier low score on a different skill', () => {
   const history = seedInterviews(DEMO_NOW).filter(i => i.candidateId === 'rohit');
   const latest = history.at(-1);
   for (const [text, conflict] of [
     ['Go ahead.', true],
+    ['I would recommend advancing.', true],
     ['Recommendation: advance.', true],
     ['Recommendation: hold.', false],
+    ['Recommendation: hold pending a second review.', false],
+    ['Recommendation: reject.', false],
+    ['Reject the candidate.', false],
+    ['I recommend rejecting the candidate.', false],
     ['Do not advance to the next round.', false]
   ]) {
     latest.feedback[0].text = 'Explained SQL joins. ' + text;

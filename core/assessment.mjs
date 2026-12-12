@@ -9,18 +9,24 @@ const calendarEvidence = item => source('Calendar import · ' + item.calendar.ev
   'Calendar marked the interview ' + item.status + ' for ' + when(item.startsAt) + ' IST. Source updated ' + when(item.calendar.updatedAt) + ' IST.');
 const rating = text => text.match(/\b([1-5])\s*\/\s*5\b(?!\s+(?:of\s+)?(?:the\s+)?(?:agenda|items?|questions?|tasks?|topics?|rounds?)\b)/i)?.[1];
 const withheld = /\b(?:no recommendation|not (?:yet |ready to |able to )?recommend\w*|cannot recommend|can['’]t recommend|yet to recommend|recommendation pending)\b/i;
-const tentative = /\b(?:if|unless|provided that|subject to|contingent on|maybe|perhaps|(?:could|might|may|would)\s+(?:we |I |still )?(?:recommend|go ahead|advance|move forward|proceed|hire|decline|hold|reject))\b/i;
-const decline = /\b(?:no hire|(?:do not|don['’]t) (?:hire|advance|proceed|go ahead|move forward)|reject(?:ed)?|recommend(?:ation)?\s*[:–-]?\s*(?:declin(?:e|ing)|no))\b|^\s*decline\s*$/i;
+const conditional = /\b(?:if|unless|provided that|subject to|contingent on|maybe|perhaps)\b/i;
+const pendingAdvance = /\b(?:advanc(?:e|ing)|go ahead|move forward|proceed|hire|hiring)\b.*\b(?:pending|once|assuming)\b/i;
+// “Would recommend” states a preference. “Would advance” alone is hypothetical.
+const tentative = /\b(?:(?:could|might|may)\s+(?:we |I |still )?recommend|(?:could|might|may|would)\s+(?:we |I |still )?(?:go ahead|advance|move forward|proceed|hire|decline|hold|reject))\b/i;
+const decline = /\b(?:no hire|(?:do not|don['’]t) (?:hire|advance|proceed|go ahead|move forward)|recommend(?:ation)?\s*[:–-]?\s*(?:declin(?:e|ing)|no))\b|^\s*decline\s*$/i;
+// A rejected design or approach is evidence about the task, not a hiring verdict.
+const rejection = /^\s*(?:(?:I |we )?recommend(?:ation)?\s*[:–-]?\s*)?reject(?:ed|ing)?\s*$|\breject(?:ed|ing)?\s+(?:the |this )?(?:candidate|applicant|candidacy)\b(?!['’]s)/i;
 const hold = /\b(?:hold for|recommend(?:ation)?\s*[:–-]?\s*hold(?:ing)?)\b|^\s*hold\s*$/i;
 const advance = /\b(?:go ahead|advance to|move forward|proceed to|strong hire|recommend(?:ation)?\s*[:–-]?\s*(?:advanc(?:e|ing)|hir(?:e|ing)|proceed|yes))\b|^\s*(?:advance|hire)\s*$/i;
 
 // Keep question marks until after classification. A possible next step isn't a decision.
 function recommendation(text) {
   for (const sentence of text.match(/[^.;!?\n]+\??/g) ?? []) {
-    if (sentence.endsWith('?') || withheld.test(sentence) || tentative.test(sentence)) continue;
+    if (sentence.endsWith('?') || withheld.test(sentence) || conditional.test(sentence) ||
+        pendingAdvance.test(sentence) || tentative.test(sentence)) continue;
     // Opposing rejection or a hold does not specify the desired next step.
     if (/\b(?:not|never|no|\w+n['’]t)\s+(?:be\s+)?(?:reject\w*|declin\w*|hold\w*)\b/i.test(sentence)) continue;
-    if (decline.test(sentence)) return 'decline';
+    if (decline.test(sentence) || rejection.test(sentence)) return 'decline';
     if (hold.test(sentence)) return 'hold';
     if (advance.test(sentence) && !/\b(?:not|never|cannot|can['’]t) (?:go ahead|advance|proceed|move forward|hire)\b/i.test(sentence)) return 'advance';
   }
