@@ -1,0 +1,13 @@
+{
+  "kind": "calendar#event",
+  "id": "demoeventimran",
+  "status": "confirmed",
+  "updated": "2026-12-09T09:04:00+05:30",
+  "start": {
+    "dateTime": "2026-12-10T15:00:00+05:30"
+  },
+  "end": {
+    "dateTime": "2026-12-10T16:00:00+05:30"
+  },
+  "summary": "Synthetic Frontend technical interview"
+}
