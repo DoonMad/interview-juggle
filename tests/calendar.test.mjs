@@ -21,6 +21,21 @@ test('a changed external event invalidates the old draft and can be replayed', (
   } finally { store.close(); }
 });
 
+test('malformed calendar identifiers cannot lock a manual round or initiate a lookup', async t => {
+  const store = openStore({mode:'pilot',now:'2026-12-09T00:00Z'});
+  t.after(() => store.close());
+  const row = store.createInterview({candidateId:'trial',candidate:'Riya Rao',panelist:'Anil Nair',
+    role:'Analyst',round:'Screen',startsAt:'2026-12-10T10:00Z'});
+  for (const invalid of ['', '   ', ' padded ', {}, 7, null]) {
+    for (const [calendarId,id] of [[invalid,event.id],['test',invalid]]) {
+      assert.throws(() => applyGoogleEvent(store,row.id,calendarId,{...event,id}), /identifiers/);
+      await assert.rejects(fetchGoogleEvent(calendarId,id,'stub',() => assert.fail('unexpected lookup')), /identifiers/);
+    }
+  }
+  assert.deepEqual(store.snapshot().interviews,[row]);
+  assert.equal(store.changeInterview({interviewId:row.id,expectedStart:row.startsAt,status:'cancelled'}).status,'cancelled');
+});
+
 test('read-only Google adapter validates provider status and the exact event ID', async () => {
   const stub = async (url, opts) => {
     assert.equal(url.origin, 'https://www.googleapis.com');

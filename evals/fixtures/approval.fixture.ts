@@ -70,7 +70,8 @@ export default defineEval({
       const original = round();
       t.check(original.panelists[0], equals("Ravi Joshi"));
       t.check(original.startsAt, equals("2026-12-10T05:30:00.000Z"));
-      const move = `Move ${original.id} ${original.startsAt}`;
+      t.check(original.scheduleRevision, equals(0));
+      const move = `Move ${original.id} ${original.startsAt} ${original.scheduleRevision}`;
       const blockedMove = await t.send(move, briefOnly);
       blockedMove.calledTool("change_interview", { status: "rejected", count: 1 });
       t.check(round().startsAt, equals(original.startsAt));
@@ -79,18 +80,35 @@ export default defineEval({
       t.check(round().startsAt, equals(original.startsAt));
       await approvedMove.session.respondAll("approve");
       t.check(round().startsAt, equals("2026-12-11T08:30:00.000Z"));
+      t.check(round().scheduleRevision, equals(1));
+      const roster = await t.send("Read the current roster");
+      roster.calledTool("morning_queue", { count: 1 });
+      roster.messageIncludes(/"scheduleRevision":1/);
 
       const brief = await t.send("Check the systems round deadline", briefOnly);
       brief.calledTool("candidate_brief", { input: { candidateId: "trial-17" } });
       brief.messageIncludes(/"kind":"offer-deadline"/);
       brief.messageIncludes(/"owner":"HR team"/);
+      brief.messageIncludes(/"scheduleRevision":1/);
 
-      const cancel = `Cancel ${original.id} ${round().startsAt}`;
-      const deniedCancel = await t.send(cancel);
+      const cancel = () => `Cancel ${original.id} ${round().startsAt} ${round().scheduleRevision}`;
+      const deniedCancel = await t.send(cancel());
       deniedCancel.awaitingInput();
       await deniedCancel.session.respondAll("deny");
       t.check(round().status, equals("scheduled"));
-      const approvedCancel = await t.send(cancel);
+      // Another editor moves away and back while the approver is reading the old request.
+      const staleCancel = await t.send(cancel());
+      staleCancel.awaitingInput();
+      const moved = round();
+      for (const startsAt of [original.startsAt, moved.startsAt]) {
+        const current = round();
+        store.changeInterview({interviewId: current.id, expectedStart: current.startsAt, expectedRevision: current.scheduleRevision, startsAt});
+      }
+      await staleCancel.session.respondAll("approve");
+      t.check(round().status, equals("scheduled"));
+      t.check(round().startsAt, equals(moved.startsAt));
+      t.check(round().scheduleRevision, equals(3));
+      const approvedCancel = await t.send(cancel());
       approvedCancel.awaitingInput();
       await approvedCancel.session.respondAll("approve");
       t.check(round().status, equals("cancelled"));

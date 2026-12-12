@@ -8,8 +8,10 @@ const noteEvidence = note => source('Panel feedback · ' + note.panelist, '“' 
 const calendarEvidence = item => source('Calendar import · ' + item.calendar.eventId,
   'Calendar marked the interview ' + item.status + ' for ' + when(item.startsAt) + ' IST. Source updated ' + when(item.calendar.updatedAt) + ' IST.');
 const rating = text => text.match(/\b([1-5])\s*\/\s*5\b(?!\s+(?:of\s+)?(?:the\s+)?(?:agenda|items?|questions?|tasks?|topics?|rounds?)\b)/i)?.[1];
-const withheld = /\b(?:no recommendation|not (?:yet |ready to |able to )?recommend\w*|cannot recommend|can['’]t recommend|yet to recommend|recommendation pending)\b/i;
-const conditional = /\b(?:if|unless|provided that|subject to|contingent on|maybe|perhaps)\b/i;
+const withheld = /\b(?:no recommendation|(?:not|never|cannot|\w+n['’]t)\s+(?:yet |ready to |able to )?recommend\w*|yet to recommend|recommendation pending)\b/i;
+const conditional = /^\s*(?:pending|once|assuming)\b|\b(?:if|unless|provided that|subject to|contingent on|maybe|perhaps)\b/i;
+// A reported decision belongs to its original speaker. Keep looking for the author's own statement.
+const reported = /^\s*(?!(?:I|we)\b)(?:[\p{L}'’\-]+\s+){1,5}(?:said|wrote|reported)\b|['’]s\s+recommendation\b/iu;
 const pendingAdvance = /\b(?:advanc(?:e|ing)|go ahead|move forward|proceed|hire|hiring)\b.*\b(?:pending|once|assuming)\b/i;
 // “Would recommend” states a preference. “Would advance” alone is hypothetical.
 const tentative = /\b(?:(?:could|might|may)\s+(?:we |I |still )?recommend|(?:could|might|may|would)\s+(?:we |I |still )?(?:go ahead|advance|move forward|proceed|hire|decline|hold|reject))\b/i;
@@ -22,7 +24,7 @@ const advance = /\b(?:go ahead|advance to|move forward|proceed to|strong hire|re
 // Keep question marks until after classification. A possible next step isn't a decision.
 function recommendation(text) {
   for (const sentence of text.match(/[^.;!?\n]+\??/g) ?? []) {
-    if (sentence.endsWith('?') || withheld.test(sentence) || conditional.test(sentence) ||
+    if (sentence.endsWith('?') || reported.test(sentence) || withheld.test(sentence) || conditional.test(sentence) ||
         pendingAdvance.test(sentence) || tentative.test(sentence)) continue;
     // Opposing rejection or a hold does not specify the desired next step.
     if (/\b(?:not|never|no|\w+n['’]t)\s+(?:be\s+)?(?:reject\w*|declin\w*|hold\w*)\b/i.test(sentence)) continue;
@@ -35,15 +37,24 @@ function recommendation(text) {
 
 const goAhead = note => recommendation(note.text) === 'advance';
 const priorConcern = history => history.flatMap(item => item.feedback).findLast(n => Number(rating(n.text)) <= 2);
-const unassessed = /\b(?:(?:not|never|wasn['’]?t|didn['’]?t|did not|couldn['’]?t|unable to|no time to)\s+(?:be\s+)?(?:assess|test|cover|evaluat|observ|ask|discuss|check|demonstrat)\w*|unassessed|untested)\b/i;
+const unassessed = /\b(?:(?:not|never|wasn['’]?t|didn['’]?t|did not|couldn['’]?t|unable to|no time to)\s+(?:be\s+)?(?:assess|test|cover|evaluat|observ|ask|discuss|check|demonstrat)\w*|unassessed|untested|out of scope|outside (?:the )?scope)\b/i;
 const skill = /\b(?:SQL|statistics|stats|concurrency|locking|deadlock|debugg\w*|indexes|joins|coaching|rendering|testing|algorithm|trade-?offs?|architecture|latency|leadership|race condition)\b/i;
 const observation = /\b(?:strong|weak|struggled|explained|implemented|described|solved|diagnosed|validated|identified|demonstrated|missed|fixed|detected|reproduced|designed|analy[sz]ed|handled|compared|avoided|failed|correctly|incorrectly|tested|reasoned|debugged|used)\b/i;
 
 const clauses = text => text.split(/[.,;!?\n]+|\bbut\b/i);
 const hinglishAction = /\b(?:diagnose|fix|debug|explain|implement|test)\s+kiya\b/i;
+const hypothetical = /\b(?:if|unless|assuming|(?:would|could|might|should|may)\s+(?:have|be|like)|next (?:round|interview)|to be (?:tested|assessed))\b/i;
+// Strip quotations only for classification. The original note remains verbatim in the brief.
+const quotation = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|(?<!\p{L})'[^'\n]*'(?!\p{L})/gu;
 function observedClauses(text) {
-  return clauses(text.replace(/[^.?!;\n]+\?/g, '')).filter(s => !unassessed.test(s) && skill.test(s) &&
-    (observation.test(s) || (hinglishAction.test(s) && !/\b(?:agar|kya|nahi|nahin)\b/i.test(s))));
+  // Keep a leading condition or attribution attached across commas. Split off a new
+  // subject so "explained SQL and I mentioned X was out of scope" preserves SQL.
+  const direct = text.replace(quotation, quote => /[.?!]/.test(quote.at(-2)) ? '.' : ' ');
+  return direct.replace(/[^.?!;\n]+\?/g, '').split(/[.;!\n]+|\bbut\b|\band\s+(?=(?:I|we|he|she|they)\b)/i)
+    .filter(s => !reported.test(s) && !hypothetical.test(s))
+    .flatMap(clauses)
+    .filter(s => !unassessed.test(s) && skill.test(s) &&
+      (observation.test(s) || (hinglishAction.test(s) && !/\b(?:agar|kya|nahi|nahin)\b/i.test(s))));
 }
 
 export function assessNote(note) {

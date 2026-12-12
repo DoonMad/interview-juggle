@@ -4,8 +4,15 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openRecruiterStore } from '../core/store.mjs';
 
+function checkIdentifiers(calendarId, eventId) {
+  if ([calendarId,eventId].some(id => typeof id !== 'string' || !id || id.trim() !== id)) {
+    throw new Error('Supply valid calendar and event identifiers without surrounding whitespace.');
+  }
+}
+
 // Explicit pairing prevents two people with the same name from sharing an interview.
 export function applyGoogleEvent(store, interviewId, calendarId, event) {
+  checkIdentifiers(calendarId,event?.id);
   if (event?.kind !== 'calendar#event' || !event.id || !event.updated) {
     throw new Error('The event must include its Google event ID and updated timestamp.');
   }
@@ -21,6 +28,7 @@ export function applyGoogleEvent(store, interviewId, calendarId, event) {
 }
 
 export async function fetchGoogleEvent(calendarId, eventId, token, request = fetch) {
+  checkIdentifiers(calendarId,eventId);
   if (!token) throw new Error('Set GOOGLE_CALENDAR_ACCESS_TOKEN to an existing read-only access token for a test calendar.');
   const url = new URL('https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calendarId) + '/events/' + encodeURIComponent(eventId));
   url.searchParams.set('fields', 'kind,id,status,updated,start(dateTime,timeZone)');

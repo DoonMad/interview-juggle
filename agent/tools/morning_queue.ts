@@ -9,9 +9,9 @@ export default defineTool({
     return withStore(store => {
       const { mode, now, timezone, interviews, risks, actions } = store.snapshot();
       type RosterRow = Record<"id" | "candidateId" | "candidate" | "role" | "round" | "startsAt" | "status", string> &
-        { panelists: string[], source?: string, calendar?: unknown };
-      const roster = interviews.map(({ id, candidateId, candidate, role, round, startsAt, status, panelists, source, calendar }: RosterRow) =>
-        ({ id, candidateId, candidate, role, round, startsAt, status, panelists, source: calendar ? "calendar" : source ?? "fixture" }));
+        { panelists: string[], source?: string, calendar?: unknown, scheduleRevision?: number };
+      const roster = interviews.map(({ id, candidateId, candidate, role, round, startsAt, status, panelists, source, calendar, scheduleRevision }: RosterRow) =>
+        ({ id, candidateId, candidate, role, round, startsAt, status, panelists, scheduleRevision, source: calendar ? "calendar" : source ?? "fixture" }));
       type ActionState = Record<"id" | "interviewId" | "kind" | "status", string>;
       const statuses = actions.map(({ id, interviewId, kind, status }: ActionState) =>
         ({ id, interviewId, kind, status }));

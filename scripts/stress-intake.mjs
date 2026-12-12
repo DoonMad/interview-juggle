@@ -50,14 +50,14 @@ try {
         stats.rejected++;
       } else {
         const {id} = store.createInterview(booking);
-        active.set(id, {...row,id});
+        active.set(id, {...row,id,revision:0});
         stats.created++;
         assert.equal(store.createInterview(booking).id, id);
         stats.retried++;
       }
     } else {
       const row = [...active.values()][draw(active.size)];
-      const patch = {interviewId:row.id, expectedStart:slot(row.tick)};
+      const patch = {interviewId:row.id, expectedStart:slot(row.tick), expectedRevision:row.revision};
       if (op >= 80) {
         store.changeInterview({...patch, status:'cancelled'});
         active.delete(row.id);
@@ -67,6 +67,7 @@ try {
         stats.rejected++;
       } else {
         store.changeInterview({...patch, startsAt:slot(tick)});
+        if (row.tick !== tick) row.revision++;
         row.tick = tick;
         stats.moved++;
       }

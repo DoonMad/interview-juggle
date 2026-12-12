@@ -118,7 +118,11 @@ test('pilot intake is local, validates writes, preserves history and rejects sta
   const edit = {interviewId:created.id,expectedStart:created.startsAt}
   assert.equal((await post(change,edit)).status,400)
   assert.equal((await post(change,{...edit,status:'cancelled',candidate:'Other'})).status,400)
-  const moved = await (await post(change,{...edit,startsAt:'2026-12-11T12:00:00+05:30'})).json()
+  assert.equal(created.scheduleRevision,0)
+  assert.equal((await post(change,{...edit,expectedRevision:'0',status:'cancelled'})).status,400)
+  const moved = await (await post(change,{...edit,expectedRevision:0,startsAt:'2026-12-11T12:00:00+05:30'})).json()
+  assert.equal(moved.scheduleRevision,1)
+  assert.equal((await post(change,{...edit,expectedStart:moved.startsAt,expectedRevision:0,status:'cancelled'})).status,409)
   assert.equal(moved.startsAt,'2026-12-11T06:30:00.000Z')
   assert.equal((await post(change,{...edit,status:'cancelled'})).status,409)
   assert.equal((await post(change,{...edit,expectedStart:moved.startsAt,status:'cancelled'})).status,200)
@@ -283,5 +287,43 @@ test('tracker stays available with Eve disabled or an incomplete response', asyn
   assert.equal(await openEveClient(''), null)
   for (const url of ['https://127.0.0.1', 'http://example.com', 'http://localhost:2000/evil', 'http://user@localhost']) {
     await assert.rejects(openEveClient(url), /loopback HTTP origin/)
+  }
+})
+
+test('logistics questions keep the owner, evidence boundary and recorded dates', async t => {
+  let reply
+  const eve = { sessions: { async create() {
+    return {session:{async end() {}}, delivery:{async result() {return {status:'completed',reply}}}}
+  } } }
+  const pilot = await setup(t,{eve},{mode:'pilot',now:'2026-12-09T00:00Z'})
+  const demo = await setup(t,{eve})
+  const created = await pilot.post('/api/interviews',{candidateId:'nila-12',candidate:'Nila Roy',
+    role:'Data Analyst',round:'Final',panelist:'Mira Shah',startsAt:'2026-12-14T10:00:00+05:30',offerDue:'2026-12-13'})
+  assert.equal(created.status,200)
+  for (const [workspace,candidateId,invalid] of [
+    [pilot,'nila-12',[
+      'Could you share the interview evidence with Nila Roy?',
+      'HR team, could you tell Nila Roy about the assessment?',
+      'Nila Roy, who on the HR team can coordinate your update?',
+      'Who on the HR team can coordinate Nila Roy’s update about the 2026-13-12 offer deadline?'
+    ]],
+    [demo,'pooja',['Could you share the assessment with Pooja Verma before Monday?']],
+    [demo,'vikram',['Deepa Iyer, could you share the panel evidence with Vikram Rao?']],
+    [demo,'imran',['Imran Shaikh, could you share your interview assessment on Thursday?']]
+  ]) {
+    const {risks:[risk]} = await (await workspace.get('/api/brief/' + candidateId)).json()
+    const ask = async wording => {
+      reply = wording
+      return (await workspace.post('/api/ask-eve',{candidateId,riskId:risk.id})).json()
+    }
+    for (const wording of invalid) {
+      assert.deepEqual(await ask(wording),{answer:risk.clarificationQuestion,owner:risk.owner,source:'tracker'},wording)
+    }
+    const question = risk.clarificationQuestion
+    const address = risk.owner + ', '
+    const alternative = question.startsWith(address) ? question.slice(address.length) : address + question
+    for (const answer of [question,alternative]) {
+      assert.deepEqual(await ask(answer),{answer,owner:risk.owner,source:'eve'})
+    }
   }
 })

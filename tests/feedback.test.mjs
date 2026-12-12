@@ -33,6 +33,29 @@ test('conditions, withheld recommendations and questions keep the next step open
   }
 });
 
+test('withheld, conditional and second-hand recommendations leave the current panelist’s next step open', () => {
+  const history = seedInterviews(DEMO_NOW).filter(i => i.candidateId === 'rohit');
+  const latest = history.at(-1);
+  for (const phrase of [
+    'I wouldn’t recommend advancing.',
+    "I don't recommend hiring.",
+    'I never recommended advancing.',
+    'Pending approval, I recommend advancing.',
+    'Once we receive the reference I would recommend advancing.',
+    'Assuming a positive review, I recommend hiring.',
+    'Neha said “go ahead”.',
+    "Neha wrote 'recommend advancing'.",
+    'Neha’s recommendation: advance.'
+  ]) {
+    const text = 'Explained SQL joins. ' + phrase;
+    latest.feedback[0].text = text;
+    assert.equal(assess(text).hasRecommendation, false, phrase);
+    const risks = evaluate(latest, history, DEMO_NOW);
+    assert.deepEqual(risks.map(r => [r.kind, r.recipient]), [['complete-feedback', 'Arjun Mehta']], phrase);
+    assert.doesNotMatch(makeBrief(history, risks).summary, /go-ahead|compare both rounds/i, phrase);
+  }
+});
+
 for (const [scenario, text] of [
   ['a polite recommendation', 'Explained SQL joins. Would recommend advancing.'],
   ['a rejected technical approach', 'Rejected the first approach. Explained SQL joins. Recommend advancing.']
@@ -53,12 +76,40 @@ for (const [scenario, text] of [
   });
 }
 
+test('reported, hypothetical and future work cannot clear an earlier concern', () => {
+  const history = seedInterviews(DEMO_NOW).filter(i => i.candidateId === 'rohit');
+  const latest = history.at(-1);
+  for (const [phrase, observed] of [
+    ['I would like concurrency tested in the next round.', false],
+    ["Neha wrote 'Strong concurrency.'", false],
+    ['Neha said the candidate explained concurrency.', false],
+    ['Prior notes read “Strong concurrency.”', false],
+    ['If asked, she could have implemented concurrency.', false],
+    ['Explained SQL joins and I mentioned concurrency was out of scope.', true]
+  ]) {
+    const text = phrase + ' Recommend advancing.';
+    latest.feedback[0].text = text;
+    assert.equal(assess(text).hasSkillEvidence, observed, phrase);
+    const risks = evaluate(latest, history, DEMO_NOW);
+    assert.deepEqual(risks.map(r => [r.kind,r.recipient]), [['clarify-feedback','Arjun Mehta']], phrase);
+    assert.match(risks[0].clarificationQuestion, /concurrency/i);
+    assert.ok(risks[0].evidence.some(e => e.detail.includes(text)));
+    if (observed) assert.match(risks[0].clarificationQuestion, /need to assess concurrency/i);
+  }
+  for (const phrase of ['Explained SQL joins and concurrency.', 'Neha wrote “Weak SQL.” She demonstrated concurrency.']) {
+    latest.feedback[0].text = phrase + ' Recommend advancing.';
+    assert.deepEqual(evaluate(latest, history, DEMO_NOW), [], phrase);
+  }
+});
+
 test('only an explicit go-ahead conflicts with an earlier low score on a different skill', () => {
   const history = seedInterviews(DEMO_NOW).filter(i => i.candidateId === 'rohit');
   const latest = history.at(-1);
   for (const [text, conflict] of [
     ['Go ahead.', true],
     ['I would recommend advancing.', true],
+    ['Neha said “no hire”. I would recommend advancing.', true],
+    ['Neha said “go ahead”. I recommend holding.', false],
     ['Recommendation: advance.', true],
     ['Recommendation: hold.', false],
     ['Recommendation: hold pending a second review.', false],

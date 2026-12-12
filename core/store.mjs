@@ -25,15 +25,27 @@ function zonedInstant(value, field) {
   return new Date(value).toISOString();
 }
 const hour = 3_600_000;
+const bySeverity = (a,b) => Number(b.severity === 'high') - Number(a.severity === 'high');
+// Ignore invisible copy/paste artifacts while preserving language-specific joiners.
+const cleanLabel = text => text.replace(/[\u00ad\u200b\u2060\ufeff]/gu,'').trim().replace(/\s+/gu,' ');
 function label(value, field) {
   const text = requiredText(value,field,100);
   if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value) || !/[\p{L}\p{N}]/u.test(text)) {
     throw failure(400,'invalid_input','Enter a single line for ' + field + '.');
   }
-  return text.normalize('NFC').replace(/\s+/gu,' ');
+  return cleanLabel(text).normalize('NFC');
 }
-const key = text => text.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
+const key = text => cleanLabel(text).normalize('NFKC').toLowerCase();
+function moveSlot(item, next) {
+  if (item.startsAt === next) return;
+  if (item.source === 'manual') {
+    (item.signals.previousStarts ??= []).push(item.startsAt);
+    item.scheduleRevision = (item.scheduleRevision ?? 0) + 1;
+  }
+  item.startsAt = next;
+}
 function publicInterview({signals, ...interview}, at) {
+  if (interview.source === 'manual') interview.scheduleRevision ??= 0;
   if (interview.source === 'manual' && interview.status === 'scheduled' && Date.parse(at) >= Date.parse(interview.startsAt) + hour) {
     interview.status = interview.feedback.length ? 'completed' : 'elapsed';
   }
@@ -169,7 +181,7 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
         const byCandidate = Map.groupBy(all, item => item.candidateId);
         const current = all.filter(i => i.week === 'current');
         const risks = current.flatMap(i => evaluate(i,byCandidate.get(i.candidateId),at).map(publicRisk))
-          .sort((a,b) => (a.severity === 'high' ? 0 : 1) - (b.severity === 'high' ? 0 : 1));
+          .sort(bySeverity);
         const rowsOfActions = db.prepare('SELECT * FROM actions ORDER BY rowid DESC').all();
         for (const row of rowsOfActions) {
           if (row.status === 'pending' && !stillCurrent(row,at)) {
@@ -212,7 +224,8 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
           if (same.offerDue !== offerDue) throw failure(409,'deadline_conflict','This interview already exists with a different deadline. Review the original record.');
           return publicInterview(same, at);
         }
-        if (matches.some(i => i.signals.originalStart === startsAt || i.startsAt === startsAt)) {
+        if (matches.some(i => i.signals.originalStart === startsAt || i.startsAt === startsAt ||
+            i.signals.previousStarts?.includes(startsAt))) {
           throw failure(409,'stale_interview','This booking was moved or cancelled. Check the roster before booking a different time.');
         }
         const item = {id: 'i-' + randomUUID(), candidateId, candidate: existing[0]?.candidate ?? candidate,
@@ -226,8 +239,11 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
         return publicInterview(item, at);
       });
     },
-    /** @param {{interviewId:string, expectedStart:string, startsAt?:string, status?:string}} input */
-    changeInterview({interviewId,expectedStart,startsAt,status}) {
+    /** @param {{interviewId:string, expectedStart:string, expectedRevision?:number, startsAt?:string, status?:string}} input */
+    changeInterview({interviewId,expectedStart,expectedRevision,startsAt,status}) {
+      if (expectedRevision !== undefined && (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)) {
+        throw failure(400,'invalid_revision','Expected revision must be a non-negative integer.');
+      }
       if ((status !== undefined && status !== 'cancelled') || (startsAt === undefined) !== (status === 'cancelled')) {
         throw failure(400,'invalid_change','Choose either a new start time or cancellation.');
       }
@@ -239,13 +255,17 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
         if (item.source !== 'manual' || item.calendar || item.startsAt <= at || item.feedback.length) {
           throw failure(409,'locked_interview','Only future, manually entered interviews can be changed here.');
         }
-        if (item.startsAt !== expected || item.status === 'cancelled') {
+        // A time alone is ambiguous if this booking has already left and returned to it.
+        const revisited = item.signals.previousStarts?.includes(expected) ||
+          (item.scheduleRevision > 0 && item.signals.originalStart === expected);
+        if (item.startsAt !== expected || item.status === 'cancelled' ||
+            ((expectedRevision !== undefined || revisited) && expectedRevision !== (item.scheduleRevision ?? 0))) {
           throw failure(409,'stale_interview','This interview has changed. Refresh the roster before retrying.');
         }
         if (next) {
           if (next <= at) throw failure(409,'past_slot','Choose a time in the future.');
           if (item.startsAt === next) return publicInterview(item,at);
-          item.startsAt = next;
+          moveSlot(item,next);
           checkSlot(item,allInterviews());
         } else item.status = 'cancelled';
         return saveInterview(item,at);
@@ -272,7 +292,7 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
         const history = historyFor(candidateId);
         const at = clock();
         const risks = history.filter(i => i.week === 'current').flatMap(i => evaluate(i,history,at));
-        return makeBrief(history.map(i => publicInterview(i,at)),risks);
+        return makeBrief(history.map(i => publicInterview(i,at)),risks.sort(bySeverity));
       }, false);
     },
     /** @param {{interviewId: string, kind: string, scheduled?: boolean}} input */
@@ -362,7 +382,7 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
           }
           if (status === 'scheduled') checkSlot({...item, startsAt:startTime},allInterviews());
         }
-        item.startsAt = startTime;
+        moveSlot(item,startTime);
         item.status = status;
         item.calendar = {eventId:event, updatedAt:revision};
         return saveInterview(item,clock());

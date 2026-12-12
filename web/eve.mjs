@@ -10,9 +10,6 @@ export async function openEveClient(address) {
   return new Client({ baseUrl: url.origin, redirect: 'error', headers: { 'x-recruiter-mode': 'brief' } })
 }
 
-const words = text => text.toLowerCase().match(/[\p{L}\d]+/gu) ?? []
-const neutral = new Set(words('a an the and or of for in at on to from about by before during with as what which who how when if whether did do does could would can is was were are you your it this that one please share describe tell confirm give provide example specific observed observe observation assessed assess assessment skill evidence interview round'))
-
 function focusedQuestion(reply, risk) {
   if (typeof reply !== 'string') return null
   const question = reply.trim()
@@ -28,13 +25,12 @@ function focusedQuestion(reply, risk) {
     const request = body.match(/^(?:what did you observe about |(?:could|would|can) you (?:share|describe) what you observed about |did you assess )([\p{L} -]+?)(?: in this round)?\?$/iu)
     return topic && request && request[1].toLowerCase() === topic.toLowerCase() ? question : null
   }
-  if (!/^(?:could you|would you|can you|did you|do you|what|which|who|when|how|was|were|is|are)\b/i.test(body)) return null
-  const reference = new Set(words(risk.clarificationQuestion))
-  const tokens = words(body)
-  // New names, dates, competencies and logistical issues require a fresh tracker record.
-  if (tokens.some(word => !neutral.has(word) && !reference.has(word))) return null
-  if (!tokens.some(word => reference.has(word) && !neutral.has(word))) return null
-  return question
+  // Reordering familiar words can turn an HR question into a request to disclose
+  // evidence. For logistics, only the owner's greeting and initial case may vary.
+  const reference = risk.clarificationQuestion.startsWith(address)
+    ? risk.clarificationQuestion.slice(address.length) : risk.clarificationQuestion
+  return body[0]?.toLowerCase() === reference[0]?.toLowerCase() && body.slice(1) === reference.slice(1)
+    ? question : null
 }
 
 export async function askForEvidenceGaps(client, risk) {

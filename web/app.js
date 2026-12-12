@@ -48,7 +48,12 @@ async function refresh() {
     selectedRiskId = data.risks.find(r => severity === 'all' || r.severity === severity)?.id
     if (view === 'queue') detailOpen = false
   }
-  if (!data.interviews.some(i => i.id === selectedInterviewId)) selectedInterviewId = data.interviews[0]?.id
+  // Only preselect on initial load. A search that clears selection requires a new click.
+  if (selectedInterviewId === undefined) selectedInterviewId = data.interviews[0]?.id
+  if (selectedInterviewId && !data.interviews.some(i => i.id === selectedInterviewId && matchesQuery(i))) {
+    selectedInterviewId = null
+    if (view === 'interviews') detailOpen = false
+  }
   if (detailTab === 'brief' && view !== 'actions') await loadBrief()
   render()
 }
@@ -96,9 +101,12 @@ function roundStatus(i) {
   const elapsed = Date.parse(data.now) - Date.parse(i.startsAt)
   return elapsed >= 0 && elapsed < 3600000 ? 'in progress' : i.status
 }
+function matchesQuery(i) {
+  return [i.candidate, i.candidateId, i.role, i.round, ...i.panelists]
+    .join(' ').toLowerCase().includes(query.trim().toLowerCase())
+}
 function interviewRows() {
-  const matches = data.interviews.filter(i => [i.candidate, i.candidateId, i.role, i.round, ...i.panelists]
-    .join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const matches = data.interviews.filter(matchesQuery)
   return matches.map(i => '<button class="row ' + (i.id === selectedInterviewId ? 'selected' : '') +
     '" data-person="' + esc(i.id) + '" aria-pressed="' + (i.id === selectedInterviewId) + '"><span class="row-top"><small>' +
     esc(slot(i)) + '</small>' + chip(roundStatus(i), '') + '</span><strong>' +
@@ -174,6 +182,7 @@ function slot(i) {
 }
 function inspector() {
   const { interview: i, risk: r } = selection()
+  if (!i && view === 'interviews') return '<section class="panel inspector empty"><h2>Select an interview</h2><p>Choose a round from the roster to see its details.</p></section>'
   if (!i) return '<section class="panel inspector empty"><h2>No signal selected</h2><p>Open the roster to review an interview or add feedback.</p>' +
     '<button class="secondary" data-view="interviews">View interviews</button></section>'
   return '<section class="panel inspector" aria-label="Candidate details">' +
@@ -267,6 +276,7 @@ function openSchedule(action) {
   scheduleForm.dataset.action = action
   scheduleForm.dataset.id = adding ? '' : interview.id
   scheduleForm.dataset.expectedStart = adding ? '' : interview.startsAt
+  scheduleForm.dataset.expectedRevision = adding ? '' : String(interview.scheduleRevision ?? 0)
   document.querySelector('#schedule-title').textContent = adding ? 'New interview' : cancelling ? 'Cancel this interview?' : 'Reschedule interview'
   document.querySelector('#schedule-context').textContent = adding ? '' :
     [interview.candidate, interview.candidateId, interview.round, ...interview.panelists, slot(interview)].join(' · ')
@@ -309,7 +319,7 @@ function showScheduleError(message) {
 scheduleForm.addEventListener('submit', async e => {
   e.preventDefault()
   if (busy) return
-  const { action, id, expectedStart } = scheduleForm.dataset
+  const { action, id, expectedStart, expectedRevision } = scheduleForm.dataset
   const fields = new FormData(scheduleForm)
   const startsAt = fields.get('date') + 'T' + fields.get('time') + ':00+05:30'
   const adding = action === 'add'
@@ -325,7 +335,8 @@ scheduleForm.addEventListener('submit', async e => {
     candidate: existing?.candidate ?? fields.get('candidate'),
     role: existing?.role ?? fields.get('role'),
     round: fields.get('round'), panelist: fields.get('panelist'), startsAt
-  } : { interviewId: id, expectedStart, ...(cancelling ? { status: 'cancelled' } : { startsAt }) }
+  } : { interviewId: id, expectedStart, expectedRevision: Number(expectedRevision),
+    ...(cancelling ? { status: 'cancelled' } : { startsAt }) }
   if (adding && fields.get('offerDue')) payload.offerDue = fields.get('offerDue')
   busy = true
   saveInterview.disabled = true
@@ -445,7 +456,18 @@ async function handleClick(e) {
 }
 document.addEventListener('click', e => handleClick(e).catch(err => showNotice(err.message, true)))
 document.addEventListener('input', e => {
-  if (e.target.id === 'search') { query = e.target.value; document.querySelector('#roster').innerHTML = interviewRows() }
+  if (e.target.id !== 'search' || view !== 'interviews') return
+  query = e.target.value
+  const { interview } = selection()
+  if (interview && !matchesQuery(interview)) {
+    selectedInterviewId = null
+    detailOpen = false
+    briefRequest++
+    brief = briefError = eveTurn = undefined
+    workspace.querySelector('.split').classList.remove('detail-open')
+    workspace.querySelector('.inspector').outerHTML = inspector()
+  }
+  document.querySelector('#roster').innerHTML = interviewRows()
 })
 document.addEventListener('submit', async e => {
   const recruiter = e.target.id === 'recruiter-note-form'

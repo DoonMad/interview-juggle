@@ -13,7 +13,7 @@ const files = new Map([
 const mutations = {
   '/api/interviews': ['createInterview', ['candidateId', 'candidate', 'role', 'round', 'panelist', 'startsAt'], ['offerDue']],
   '/api/recruiter-note': ['addRecruiterNote', ['interviewId', 'text']],
-  '/api/change-interview': ['changeInterview', ['interviewId', 'expectedStart'], ['startsAt', 'status']],
+  '/api/change-interview': ['changeInterview', ['interviewId', 'expectedStart'], ['startsAt', 'status', 'expectedRevision']],
   '/api/propose': ['propose', ['interviewId', 'kind']],
   '/api/decide': ['decide', ['actionId', 'approve']],
   '/api/feedback': ['feedback', ['interviewId', 'panelist', 'text']],
@@ -41,6 +41,7 @@ async function readInput(req, keys, optional = []) {
       Object.keys(input).some(key => !keys.includes(key) && !optional.includes(key))) throw badRequest('Unexpected request fields.')
   for (const key of [...keys, ...optional.filter(key => Object.hasOwn(input, key))]) {
     const value = input[key]
+    if (key === 'expectedRevision' && Number.isSafeInteger(value) && value >= 0) continue
     if (key === 'approve' ? typeof value !== 'boolean' :
         typeof value !== 'string' || !value.trim() || value.length > (key === 'text' ? 4000 : 200)) {
       throw badRequest('Invalid ' + key + '.')

@@ -253,6 +253,57 @@ test('a failed move rolls back, stale changes fail and cancellation releases the
   assert.deepEqual(store.brief(booking.candidateId).risks, []);
 });
 
+test('a retry at a retired intermediate slot cannot create a duplicate, even after restart', t => {
+  const filename = database(t);
+  const store = openStore({...pilot, filename});
+  const intermediate = {...booking, startsAt:'2026-12-09T11:00Z'};
+  try {
+    const row = store.createInterview(booking);
+    const moved = store.changeInterview({interviewId:row.id, expectedStart:row.startsAt, startsAt:intermediate.startsAt});
+    assert.equal(store.createInterview(intermediate).id, row.id);
+    store.changeInterview({interviewId:row.id, expectedStart:moved.startsAt, startsAt:'2026-12-09T13:00Z'});
+  } finally { store.close(); }
+  const reopened = openStore({...pilot, filename});
+  try {
+    assert.throws(() => reopened.createInterview(intermediate), {code:'stale_interview'});
+    const snapshot = reopened.snapshot();
+    assert.equal(snapshot.interviews.length, 1);
+    assert.equal(snapshot.interviews[0].scheduleRevision, 2);
+    assert.doesNotMatch(JSON.stringify(snapshot), /previousStarts/);
+  } finally { reopened.close(); }
+});
+
+test('moving away and back requires fresh confirmation even at the same instant', t => {
+  const store = tracker(t);
+  const first = store.createInterview(booking);
+  const old = {interviewId:first.id, expectedStart:first.startsAt};
+  const moved = store.changeInterview({...old, expectedRevision:0, startsAt:'2026-12-09T11:00Z'});
+  const back = store.changeInterview({interviewId:first.id, expectedStart:moved.startsAt, expectedRevision:1, startsAt:first.startsAt});
+  assert.equal(back.scheduleRevision, 2);
+  for (const change of [old, {...old, expectedRevision:0}]) {
+    assert.throws(() => store.changeInterview({...change,status:'cancelled'}), {code:'stale_interview'});
+  }
+  assert.equal(store.changeInterview({...old,expectedRevision:2,status:'cancelled'}).status,'cancelled');
+});
+
+test('copying invisible formatting into a panelist name cannot bypass a conflict', t => {
+  const store = tracker(t);
+  store.createInterview(booking);
+  for (const mark of ['\u200b', '\u00ad', '\u2060', '\ufeff']) {
+    assert.throws(() => store.createInterview({...other,panelist:'An'+mark+'il Nair'}), {code:'panelist_busy'});
+  }
+  assert.equal(store.snapshot().interviews.length,1);
+  assert.equal(store.createInterview({...other,panelist:'Anita Nair'}).candidateId,other.candidateId);
+});
+
+test('the manager brief and queue prioritize an offer ahead of routine missing feedback', t => {
+  const store = tracker(t,{now:'2026-12-14T00:00+05:30'});
+  const row = store.createInterview({...booking, offerDue:'2026-12-09'});
+  const brief = store.brief(row.candidateId);
+  assert.deepEqual(brief.risks,store.snapshot().risks);
+  assert.deepEqual(brief.risks.map(r=>[r.kind,r.owner]),[['offer-deadline','HR team'],['follow-up',booking.panelist]]);
+});
+
 test('manual changes cannot alter calendar-owned rounds or request two actions at once', t => {
   const store = tracker(t);
   const {id, startsAt} = store.createInterview(booking);
