@@ -46,6 +46,7 @@ try {
   const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
   if (!pilot) {
     delete manifest.scripts.demo;
+    delete manifest.scripts['demo:ai'];
     delete manifest.scripts.pilot;
   }
   writeFileSync(join(bundle, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');

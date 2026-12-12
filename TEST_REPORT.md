@@ -1,5 +1,13 @@
 # Verification
 
+## Live scheduling rehearsal, 12 December 2026
+
+Eve 1.11.0 and local Qwen3-4B used the same demo SQLite file as the dashboard. The test client checked approval inputs against the intended booking and read the dashboard snapshot before and after each decision. Tara Desai (qa-742) was recorded for 11 December at 10:00 IST, moved to 15:30 in the same conversation, kept scheduled on denial, then cancelled after a separate request and approval. No offer deadline or outbound action was recorded. A separate dashboard Ask Eve request returned an accepted question for Arjun about Rohit's concurrency evidence.
+
+Earlier attempts omitted a move argument, guessed a round ID, proposed incorrect times or supplied an unsupported offer date. Incorrect previews were never approved. The tool now distinguishes old and new times, handles an empty optional deadline and supplies an IST receipt. Verify every approval against the original request. A successful rehearsal does not guarantee free-text accuracy.
+
+67 Node tests, 46 scripted gates, type checking and build passed. Connected startup succeeded against live Eve and refused a closed port. The dashboard bridge is read-only. Scheduling used Eve's local client and simulated records, without external calendar writes or delivery.
+
 ## Checks and interpretation
 - The Node tests use isolated SQLite data and local HTTP. They cover all six candidate cases, original sources, relative time, conflicting notes, stalled feedback, reminder limits, retries, rejected actions, changed calendar data, and rejection of incorrect origins and invalid inputs.
 - The provider-free Eve eval starts a real Eve HTTP runtime with a scripted language model. This makes approval and tool-use assertions repeatable. It is separate from a real model quality test.

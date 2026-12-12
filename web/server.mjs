@@ -107,7 +107,16 @@ export function createRecruiterServer(store, { eve = null } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   if (process.argv.includes('--pilot')) process.env.RECRUITER_MODE = 'pilot'
-  const eve = await openEveClient(process.env.EVE_AGENT_URL)
+  const connected = process.argv.includes('--connected')
+  const eve = await openEveClient(process.env.EVE_AGENT_URL || (connected ? 'http://127.0.0.1:2000' : undefined))
+  if (connected) {
+    try {
+      await eve.health({signal: AbortSignal.timeout(5000)})
+      console.log('Eve runtime ready. Ask Eve is enabled.')
+    } catch (cause) {
+      throw new Error('Eve is not ready. Start npm run dev and check EVE_AGENT_URL before retrying.', {cause})
+    }
+  }
   const store = openRecruiterStore()
   const server = createRecruiterServer(store, { eve })
   server.on('close', () => store.close())
