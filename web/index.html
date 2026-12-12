@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18261e">
   <title>The Interview Juggle · Recruiter workspace</title>
   <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to workspace</a>
@@ -24,6 +24,17 @@
     <div id="workspace"><p>Loading recruiter workspace…</p></div>
   </main>
   <noscript>This workspace needs JavaScript to display interviews and review drafts.</noscript>
+  <dialog id="assistant" aria-labelledby="assistant-title">
+    <div class="dialog-head"><span class="eyebrow">Recruiter assistant</span><button class="close" aria-label="Close assistant" data-exit>×</button></div>
+    <h2 id="assistant-title">What needs attention?</h2>
+    <p class="muted">Search the tracker locally. Ask Eve for a follow-up on a specific risk.</p>
+    <form id="question"><input name="question" required maxlength="150" aria-label="Search the tracker" placeholder="Why is Rohit at risk?" autofocus><button class="primary">Find</button></form>
+    <div class="prompts">
+      <button class="secondary">Who is waiting?</button><button class="secondary">Missing feedback</button>
+      <button class="secondary">High priority</button><button class="secondary">Pending drafts</button>
+    </div>
+    <div id="answers" aria-live="polite"></div>
+  </dialog>
   <dialog id="review" aria-labelledby="review-title"><div id="dialog-content"></div></dialog>
   <dialog id="schedule" aria-labelledby="schedule-title">
     <div class="dialog-head">
@@ -60,6 +71,7 @@
           <label>Start time (IST)<input type="time" name="time" required></label>
         </div>
         <small id="time-hint"></small>
+        <div id="alternatives"></div>
       </fieldset>
       <p class="sim-note">Changes stay in this tracker. No messages or calendar invitations are sent.</p>
       <p id="schedule-error" role="alert"></p>

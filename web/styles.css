@@ -45,7 +45,13 @@ nav button:focus-visible { outline-color: var(--accent); outline-offset: -3px }
 main { margin: auto; max-width: 1490px; padding: 0 clamp(16px, 3.3vw, 48px) 48px }
 .mast { padding: 28px 0 20px; border-bottom: 1px solid var(--line); margin-bottom: 22px }
 .mast-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 6px 0 8px }
-.mast-title .primary { margin-left: auto }
+.mast-tools { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap }
+#question,.prompts { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap }
+#question input { flex:1; min-width:0; border:1px solid #aeb8a7; padding:8px; border-radius:5px }
+#answers article { border-top:1px solid var(--line); padding:16px 0 4px; overflow-wrap:anywhere }
+#answers small,#alternatives small { display:block; color:var(--muted); margin:5px 0 }
+#answers p { margin:8px 0; font-size:14px; line-height:1.5 }
+#answers .response:not(:empty) { padding:12px; background:var(--well); border-left:3px solid #53712d }
 h1 { font-size: clamp(36px, 4vw, 60px); letter-spacing: -.045em }
 .mast p { color: var(--muted); font-size: 14px }
 .eyebrow,.owner,.local,.metric > span,.chip { font-family: var(--mono) }
@@ -195,7 +201,8 @@ dd { margin: 0; font-size: 14px; overflow-wrap: anywhere }
   .next { flex-wrap: wrap }
 }
 @media (max-width: 480px) {
-  .mast-title .primary { margin-left: 0; width: 100% }
+  .mast-tools { margin-left:0; width:100% }
+  .mast-tools button { flex:1; padding:0 6px }
   #schedule { padding: 14px }
   #schedule :is(input, select) { font-size: 16px }
   #new-candidate .field-pair, #intake > .field-pair { grid-template-columns: 1fr }

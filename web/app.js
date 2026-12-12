@@ -1,3 +1,5 @@
+import { alternatives, findWork } from './assistant.js'
+
 const workspace = document.querySelector('#workspace')
 const review = document.querySelector('#review')
 const dialogContent = document.querySelector('#dialog-content')
@@ -222,7 +224,8 @@ function render() {
   workspace.innerHTML = '<div class="mast"><div class="eyebrow">' + esc(date(data.now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) +
     '</div><div class="mast-title"><h1>' + esc(titles[view]) + '</h1><span class="local">' +
     (pilot ? 'Local pilot' : 'Local simulation') + '</span>' +
-    '<button class="primary" data-schedule="add"><span aria-hidden="true">+</span> New interview</button></div><p>' +
+    '<div class="mast-tools"><button class="secondary" data-assist>✦ Assistant</button>' +
+    '<button class="primary" data-schedule="add"><span aria-hidden="true">+</span> New interview</button></div></div><p>' +
     esc(time(data.now)) + ' IST · ' + (pilot ? 'Simulated delivery' : 'Demo clock') + '</p></div>' +
     (view === 'queue' ? '<div class="metrics">' + counts.map(([count,label,style,description]) => '<div class="metric ' + style +
       '"><span>' + esc(label) + '</span><strong>' + count + '</strong><small>' + esc(description) +
@@ -302,6 +305,15 @@ function openSchedule(action) {
       ? '60 minutes. Enter a past time to log a previous interview.'
       : 'Choose a future start for this 60-minute interview.'
   }
+  const choices = document.querySelector('#alternatives')
+  choices.innerHTML = ''
+  if (action === 'move') {
+    const slots = alternatives(data, interview)
+    choices.innerHTML = slots.length ? '<small>Open in this roster · weekdays 10–17 IST. Confirm availability separately.</small>' +
+      '<div class="prompts">' + slots.map(s => '<button type="button" class="secondary" data-slot="' + esc(s) + '">' +
+        esc(date(s + ':00+05:30', {weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit'})) + '</button>').join('') +
+      '</div>' : '<small>No later weekday slots found in the next seven days.</small>'
+  }
   schedule.showModal()
   if (cancelling) scheduleForm.querySelector('[data-dismiss]').focus()
   else if (adding) picker.focus()
@@ -360,9 +372,95 @@ scheduleForm.addEventListener('submit', async e => {
     saveInterview.disabled = false
   }
 })
+const assistant = document.querySelector('#assistant')
+const question = document.querySelector('#question')
+const answers = document.querySelector('#answers')
+let searchVersion = 0
+assistant.addEventListener('close', () => { searchVersion++; answers.replaceChildren() })
+async function searchTracker(text) {
+  const version = ++searchVersion
+  question.elements.question.value = text
+  answers.textContent = 'Checking the tracker…'
+  try {
+    const snapshot = await api('/api/snapshot')
+    if (!assistant.open || version !== searchVersion) return
+    const [title, rows] = findWork(snapshot, text)
+    answers.innerHTML = '<h3>' + esc(title) + ' · ' + rows.length + '</h3>' +
+      rows.map(({item, risk, action}) => '<article><strong>' + esc(item.candidate) + '</strong><small>' +
+        esc(item.candidateId + ' · ' + item.round + ' · ' + slot(item)) + '</small><p>' +
+        esc(risk?.reason ?? action?.title ?? roundStatus(item)) + '</p>' +
+        (risk ? '<small>' + esc(risk.owner + ' · ' + risk.nextStep) + '</small>' : '') +
+        '<div class="prompts"><button class="secondary" data-open-round="' + esc(item.id) + '" data-signal="' +
+        esc(risk?.id) + '" data-draft="' + esc(action?.id) + '">' +
+        (action ? 'Review draft' : risk ? 'Inspect evidence' : 'Open round') + '</button>' +
+        (risk && snapshot.eveEnabled ? '<button class="primary" data-question="' + esc(risk.id) +
+          '" data-candidate="' + esc(item.candidateId) + '">Ask Eve</button>' : '') +
+        '</div><p class="response">' + (risk && !snapshot.eveEnabled ? 'Eve offline · Tracker question: ' +
+          esc(risk.clarificationQuestion) : '') + '</p></article>').join('') +
+      (rows.length ? '' : '<p>No matching records.</p>')
+  } catch (err) { if (version === searchVersion) answers.textContent = err.message }
+}
+question.addEventListener('submit', e => { e.preventDefault(); searchTracker(question.elements.question.value) })
+assistant.addEventListener('click', async e => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.hasAttribute('data-exit')) return assistant.close()
+  if (b.matches('#assistant > .prompts > button')) return searchTracker(b.textContent)
+  if (b.dataset.question) {
+    const out = b.closest('article').querySelector('.response')
+    b.disabled = true
+    out.textContent = 'Asking Eve…'
+    try {
+      const result = await api('/api/ask-eve', {candidateId:b.dataset.candidate, riskId:b.dataset.question})
+      out.textContent = (result.source === 'eve' ? 'Eve' : 'Tracker fallback') + ' · ' + result.answer
+    } catch (err) { out.textContent = err.message }
+    finally { b.disabled = false }
+  }
+  if (b.dataset.openRound) {
+    const { openRound, signal, draft } = b.dataset
+    assistant.close()
+    try {
+      const latest = await api('/api/snapshot')
+      if (draft) {
+        const action = latest.actions.find(a => a.id === draft && a.status === 'pending')
+        if (!action) throw new Error('This draft is no longer pending. Check the action log.')
+        data = latest
+        openDraft(action)
+        return
+      }
+      if (!latest.interviews.some(i => i.id === openRound) ||
+          (signal && !latest.risks.some(r => r.id === signal && r.interviewId === openRound)))
+        throw new Error('The tracker changed. Search again.')
+      data = latest
+      query = ''
+      severity = 'all'
+      view = signal ? 'queue' : 'interviews'
+      selectedInterviewId = openRound
+      if (signal) selectedRiskId = signal
+      detailTab = signal ? 'signal' : 'brief'
+      detailOpen = true
+      if (!signal) await loadBrief()
+      render()
+      focusDetail()
+    } catch (err) { showNotice(err.message, true) }
+  }
+})
 async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
+  if (b.hasAttribute('data-assist')) {
+    assistant.showModal()
+    searchTracker('Who is waiting?')
+    question.elements.question.select()
+    return
+  }
+  if (b.dataset.slot) {
+    const [day, time] = b.dataset.slot.split('T')
+    scheduleForm.elements.date.value = day
+    scheduleForm.elements.time.value = time
+    scheduleError.textContent = ''
+    return
+  }
   if (b.hasAttribute('data-retry')) { await loadWorkspace(); return }
   if (b.hasAttribute('data-close')) { review.close(); return }
   if (b.hasAttribute('data-back')) {
