@@ -17,10 +17,13 @@ export const modelSettings = {
     if (lastUserMessage === "Check the systems round deadline") {
       return { toolCalls: [{ name: "candidate_brief", input: { candidateId: "trial-17" } }] };
     }
-    const change = lastUserMessage?.match(/^(Move|Cancel) (\S+) (\S+)$/);
+    if (lastUserMessage === "Read the current roster") {
+      return { toolCalls: [{ name: "morning_queue", input: {} }] };
+    }
+    const change = lastUserMessage?.match(/^(Move|Cancel) (\S+) (\S+) (\d+)$/);
     if (change) {
       return { toolCalls: [{ name: "change_interview", input: {
-        interviewId: change[2], expectedStart: change[3],
+        interviewId: change[2], expectedStart: change[3], expectedRevision: Number(change[4]),
         ...(change[1] === "Move" ? { startsAt: "2026-12-11T14:00:00+05:30" } : { status: "cancelled" }),
       } }] };
     }
