@@ -8,8 +8,11 @@ let selectedRiskId
 let selectedInterviewId
 let detailTab = 'signal'
 let brief
+let briefError
+let detailOpen = false
 let eveTurn
 let query = ''
+let severity = 'all'
 let busy = false
 
 function esc(value) {
@@ -35,7 +38,10 @@ async function api(path, body) {
 }
 async function refresh() {
   data = await api('/api/snapshot')
-  if (!data.risks.some(r => r.id === selectedRiskId)) selectedRiskId = data.risks[0]?.id
+  if (!data.risks.some(r => r.id === selectedRiskId)) {
+    selectedRiskId = data.risks.find(r => severity === 'all' || r.severity === severity)?.id
+    if (view === 'queue') detailOpen = false
+  }
   if (!data.interviews.some(i => i.id === selectedInterviewId)) selectedInterviewId = data.interviews[0]?.id
   if (detailTab === 'brief' && view !== 'actions') await loadBrief()
   render()
@@ -49,9 +55,14 @@ async function loadBrief() {
   eveTurn = undefined
   const candidate = selection().interview?.candidateId
   brief = undefined
+  briefError = undefined
   if (!candidate) return
-  const result = await api('/api/brief/' + encodeURIComponent(candidate))
-  if (selection().interview?.candidateId === candidate) brief = result
+  try {
+    const result = await api('/api/brief/' + encodeURIComponent(candidate))
+    if (selection().interview?.candidateId === candidate) brief = result
+  } catch (err) {
+    if (selection().interview?.candidateId === candidate) briefError = err.message
+  }
 }
 function chip(text, type) { return '<span class="chip ' + esc(type) + '">' + esc(text) + '</span>' }
 function evidence(items) {
@@ -60,14 +71,18 @@ function evidence(items) {
     '</strong><p>' + esc(item.detail) + '</p></li>').join('') + '</ul>'
 }
 function signalList() {
-  return '<section aria-label="Risk queue"><div class="section-head"><h2>Risk queue</h2><small>' + data.risks.length +
-    ' signals</small></div><div class="list">' + (data.risks.map(r => {
+  const visible = data.risks.filter(r => severity === 'all' || r.severity === severity)
+  const filters = ['all', 'high', 'medium'].map(value => '<button type="button" data-severity="' + value +
+    '" aria-pressed="' + (severity === value) + '">' + ({all:'All',high:'High',medium:'Medium'})[value] + '</button>').join('')
+  return '<section class="lane panel" aria-label="Risk queue"><div class="section-head"><h2>Risk queue <small>' +
+    visible.length + '</small></h2><div class="filters" role="group" aria-label="Filter by severity">' +
+    filters + '</div></div><div class="list">' + (visible.map(r => {
       const person = data.interviews.find(i => i.id === r.interviewId)
       return '<button class="row ' + (r.id === selectedRiskId ? 'selected' : '') + '" data-risk="' + esc(r.id) +
         '" aria-pressed="' + (r.id === selectedRiskId) + '"><span class="row-top">' + chip(r.severity, r.severity) +
-        '<span aria-hidden="true" class="arrow">↗</span></span><strong>' + esc(r.title) + '</strong><small>' +
+        '<small class="owner">Owner · ' + esc(r.owner) + '</small></span><strong>' + esc(r.title) + '</strong><small>' +
         esc(person.candidate + ' · ' + person.round) + '</small></button>'
-    }).join('') || '<p class="empty">No current risks.</p>') + '</div></section>'
+    }).join('') || '<p class="empty">' + (severity === 'all' ? 'No current risks.' : 'No risks at this severity.') + '</p>') + '</div></section>'
 }
 function interviewRows() {
   const matches = data.interviews.filter(i => (i.candidate + ' ' + i.role + ' ' + i.round).toLowerCase().includes(query.toLowerCase()))
@@ -78,7 +93,7 @@ function interviewRows() {
     '<p class="empty">No interviews match this search.</p>'
 }
 function interviewList() {
-  return '<section aria-label="Interviews"><div class="section-head"><h2>Weekly roster</h2><small>' + data.interviews.length +
+  return '<section class="lane panel" aria-label="Interviews"><div class="section-head"><h2>Weekly roster</h2><small>' + data.interviews.length +
     ' interviews</small></div><label class="search">Find an interview<input id="search" type="search" value="' +
     esc(query) + '" placeholder="Candidate, role or round"></label><div id="roster" class="list">' + interviewRows() + '</div></section>'
 }
@@ -93,15 +108,19 @@ function clarification(risk) {
     '<div id="eve-answer" aria-live="polite"></div></section>'
 }
 function briefBody(b, selected) {
-  if (!b) return '<p>Loading manager brief…</p>'
+  if (briefError) return '<div class="empty"><h3>Manager brief unavailable</h3><p>' +
+    esc(briefError) + '</p><button class="secondary" data-tab="brief">Retry brief</button></div>'
+  if (!b) return '<p class="loading" role="status">Loading manager brief…</p>'
   const risk = b.risks.find(r => r.id === selected?.id) ?? b.risks[0]
-  return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p>' + clarification(risk) +
+  return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p>' +
+    '<h3>Interview history</h3><ul class="history">' + [...b.interviews].reverse().map(i =>
+      '<li><div class="eyebrow">' + esc(day(i.startsAt) + ' · ' + i.status) + '</div><strong>' + esc(i.round) +
+      '</strong><small>' + esc(i.panelists.join(', ')) + '</small>' + (i.feedback.map(f =>
+        '<blockquote><b>' + esc(f.panelist) + '</b><p>' + esc(f.text) + '</p></blockquote>').join('') ||
+        '<p class="muted">No feedback recorded.</p>') + '</li>').join('') + '</ul>' + clarification(risk) +
     (b.risks.length > 1 ? '<h3>Other next steps</h3><ul class="steps">' + b.risks.filter(r => r.id !== risk.id)
       .map(r => '<li>' + esc(r.nextStep) + '</li>').join('') + '</ul>' : '') +
-    '<h3>Interview history</h3><ul class="history">' + b.interviews.map(i =>
-      '<li><strong>' + esc(i.round) + '</strong><small>' + esc(day(i.startsAt) + ' · ' + i.status + ' · ' + i.panelists.join(', ')) +
-      '</small>' + i.feedback.map(f => '<blockquote><b>' + esc(f.panelist) + '</b> ' + esc(f.text) + '</blockquote>').join('') +
-      '</li>').join('') + '</ul><details><summary>Brief evidence (' + b.evidence.length + ')</summary>' + evidence(b.evidence) + '</details>'
+    '<details><summary>Brief evidence (' + b.evidence.length + ')</summary>' + evidence(b.evidence) + '</details>'
 }
 function noteForm(i) {
   if (i.status === 'cancelled' || Date.parse(i.startsAt) > Date.parse(data.now)) return ''
@@ -116,15 +135,17 @@ function signalBody(r) {
   const button = pending
     ? '<button class="primary" data-review="' + esc(pending.id) + '">Review draft <span>→</span></button>'
     : '<button class="primary" data-propose="' + esc(r.id) + '">' + label + ' <span>→</span></button>'
-  return '<h3>' + esc(r.title) + '</h3><p>' + esc(r.reason) + '</p><div class="next"><div class="eyebrow">Recommended next step</div><p>' +
-    esc(r.nextStep) + '</p>' + button + '</div><h3>Evidence</h3>' + evidence(r.evidence)
+  return '<h3>' + esc(r.title) + '</h3><p>' + esc(r.reason) + '</p><h3>Evidence</h3>' +
+    evidence(r.evidence) + '<div class="next"><div><div class="eyebrow">Next action · ' +
+    esc(r.owner) + '</div><p>' + esc(r.nextStep) + '</p></div>' + button + '</div>'
 }
 function inspector() {
   const { interview: i, risk: r } = selection()
   if (!i) return '<section class="panel"><p class="empty">Select an interview to see its details.</p></section>'
-  return '<section class="panel" aria-label="Candidate details"><header class="person"><span class="avatar">' +
-    esc(initials(i.candidate)) + '</span><div><h2>' + esc(i.candidate) + '</h2><small>' + esc(i.role) +
-    '</small></div></header><div class="tabs" aria-label="Interview views">' +
+  return '<section class="panel inspector" aria-label="Candidate details">' +
+    '<button class="back secondary" data-back type="button">← Back to list</button><header class="person"><span class="avatar" aria-hidden="true">' +
+    esc(initials(i.candidate)) + '</span><div><h2>' + esc(i.candidate) + '</h2><small>' + esc(i.role + ' · ' + i.round) +
+    '</small></div>' + (r ? chip(r.severity, r.severity) : '') + '</header><div class="tabs" aria-label="Interview views">' +
     (r ? '<button data-tab="signal" aria-pressed="' + (detailTab === 'signal') + '">Signal detail</button>' : '') +
     '<button data-tab="brief" aria-pressed="' + (detailTab === 'brief') + '">Manager brief</button></div><div class="panel-body">' +
     (r && detailTab === 'signal' ? signalBody(r) : briefBody(brief, r)) + noteForm(i) + '</div></section>'
@@ -141,12 +162,36 @@ function actionLog() {
 function render() {
   const titles = { queue: 'Wednesday queue', interviews: 'Interviews', actions: 'Action log' }
   document.querySelectorAll('[data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') })
-  const counts = [[data.risks.length, 'Risk signals','signals'], [data.actions.filter(a => a.status === 'pending').length, 'Drafts awaiting review','drafts'], [data.interviews.length, 'Interviews this week','week']]
+  const counts = [
+    [data.interviews.length, 'Interviews this week', 'week', new Set(data.interviews.map(i => i.role)).size + ' roles'],
+    [data.risks.length, 'Risk signals', 'signals', data.risks.filter(r => r.severity === 'high').length + ' high severity'],
+    [data.actions.filter(a => a.status === 'pending').length, 'Drafts awaiting review', 'drafts', 'Recruiter sign-off']
+  ]
   workspace.innerHTML = '<div class="mast"><div class="eyebrow">' + esc(date(data.now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) +
-    '</div><h1>' + titles[view] + '</h1><p>Fixed demo clock · ' + esc(time(data.now)) + ' IST · Fictional recruiting records</p></div>' +
-    (view === 'queue' ? '<div class="metrics">' + counts.map(([count,label,style]) => '<div class="metric ' + style +
-      '"><span>' + esc(label) + '</span><strong>' + count + '</strong></div>').join('') + '</div>' : '') +
-    (view === 'actions' ? actionLog() : '<div class="split">' + (view === 'queue' ? signalList() : interviewList()) + inspector() + '</div>')
+    '</div><div class="mast-title"><h1>' + titles[view] + '</h1><span class="local">Local simulation</span></div><p>' +
+    esc(time(data.now)) + ' IST · Fictional interview data</p></div>' +
+    (view === 'queue' ? '<div class="metrics">' + counts.map(([count,label,style,description]) => '<div class="metric ' + style +
+      '"><span>' + esc(label) + '</span><strong>' + count + '</strong><small>' + esc(description) +
+      '</small></div>').join('') + '</div>' : '') +
+    (view === 'actions' ? actionLog() : '<div class="split' + (detailOpen ? ' detail-open' : '') + '">' +
+      (view === 'queue' ? signalList() : interviewList()) + inspector() + '</div>')
+}
+function focusDetail() {
+  const title = workspace.querySelector('.person h2')
+  if (title) {
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+    if (matchMedia('(max-width: 760px)').matches) title.closest('.inspector').scrollIntoView({ block: 'start' })
+  }
+}
+async function loadWorkspace() {
+  workspace.innerHTML = '<p class="loading" role="status">Loading recruiter workspace…</p>'
+  showNotice('')
+  try { await refresh() }
+  catch (err) {
+    workspace.innerHTML = '<section class="panel empty"><h2>Workspace unavailable</h2><p>' +
+      esc(err.message) + '</p><button class="secondary" data-retry>Retry workspace</button></section>'
+  }
 }
 function openDraft(a) {
   dialogContent.innerHTML = '<div class="dialog-head"><span class="eyebrow">Recruiter review</span><button class="close" aria-label="Close review" data-close>×</button></div><h2 id="review-title">' +
@@ -161,7 +206,25 @@ function openDraft(a) {
 async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
+  if (b.hasAttribute('data-retry')) { await loadWorkspace(); return }
   if (b.hasAttribute('data-close')) { review.close(); return }
+  if (b.hasAttribute('data-back')) {
+    detailOpen = false
+    render()
+    workspace.querySelector('.row.selected')?.focus()
+    return
+  }
+  if (!data) return
+  if (b.dataset.severity) {
+    severity = b.dataset.severity
+    if (!data.risks.some(r => r.id === selectedRiskId && (severity === 'all' || r.severity === severity))) {
+      selectedRiskId = data.risks.find(r => severity === 'all' || r.severity === severity)?.id
+    }
+    detailTab = 'signal'
+    render()
+    workspace.querySelector('.filters [aria-pressed=true]')?.focus()
+    return
+  }
   if (b.hasAttribute('data-ask-eve')) {
     const turn = { candidateId: brief.candidateId, riskId: b.dataset.askEve }
     eveTurn = turn
@@ -182,18 +245,25 @@ async function handleClick(e) {
     showNotice('')
     if (b.dataset.view) {
       view = b.dataset.view
+      detailOpen = false
       detailTab = view === 'interviews' ? 'brief' : 'signal'
       await refresh()
       return
     }
+    if (b.dataset.risk || b.dataset.person) detailOpen = true
     if (b.dataset.risk) { selectedRiskId = b.dataset.risk; detailTab = 'signal' }
     if (b.dataset.person) { selectedInterviewId = b.dataset.person; detailTab = 'brief' }
     if (b.dataset.tab) detailTab = b.dataset.tab
-    if (detailTab === 'brief') await loadBrief()
+    if (detailTab === 'brief') {
+      const pending = loadBrief()
+      render()
+      await pending
+    }
     render()
     if (b.dataset.risk || b.dataset.person) {
-      const target = document.querySelector('.person h2')
-      if (target) { target.tabIndex = -1; target.focus({ preventScroll: true }); if (matchMedia('(max-width: 760px)').matches) target.scrollIntoView({ block: 'start' }) }
+      focusDetail()
+    } else if (b.dataset.tab) {
+      workspace.querySelector('.tabs button[aria-pressed=true]')?.focus()
     }
     return
   }
@@ -243,4 +313,4 @@ document.addEventListener('submit', async e => {
   } catch (err) { showNotice(err.message, true) }
   finally { busy = false; button.disabled = false }
 })
-refresh().catch(err => { workspace.textContent = 'The workspace could not load.'; showNotice(err.message, true) })
+loadWorkspace()
