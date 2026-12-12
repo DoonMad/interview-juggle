@@ -30,7 +30,7 @@ try {
   const result = spawnSync(process.execPath, [join(project, "node_modules", "eve", "bin", "eve.js"), "eval", "--timeout", "120000"], {
     cwd: app,
     stdio: "inherit",
-    env: { ...process.env, RECRUITER_DB: join(app, "test.sqlite"), EVE_TELEMETRY_DISABLED: "1" },
+    env: { ...process.env, RECRUITER_MODE: "demo", RECRUITER_DB: join(app, "test.sqlite"), EVE_TELEMETRY_DISABLED: "1" },
   });
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;

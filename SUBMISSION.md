@@ -15,11 +15,13 @@ npm run dev
 
 The tests need no model account. The offline Eve evaluation uses scripted model calls with real tools, a temporary database and approval prompts. For interactive chat, use `/login` in Eve with a compatible ChatGPT account. Try “What needs my attention today?” The default run needs no environment variables. Optional `RECRUITER_DB` selects a different SQLite file for a fresh rehearsal. `RECRUITER_LOCAL_MODEL` selects a separately hosted local Qwen server when enabled. No weights or credentials are included.
 
+For an empty tracker with the current clock, set `RECRUITER_MODE` to pilot before starting Eve. It uses a separate local database by default. Try “Record a technical screen for Nila Roy, ID nila-12, Data Analyst, with Anil Nair tomorrow at 2 pm IST.” Review the proposed details before approving.
+
 ## Why these Eve features
 
-- [Instructions](agent/instructions.md) set privacy and approval rules. [Five tools](agent/tools) look up the roster and briefs, prepare a draft, record its simulated delivery or append a panel note. SQLite tracks evidence changes and prevents duplicate deliveries.
+- [Instructions](agent/instructions.md) set privacy and approval rules. [Seven tools](agent/tools) look up the roster and briefs, create or change interviews, prepare a draft, record its simulated delivery or append a panel note. SQLite tracks evidence changes and prevents duplicate deliveries.
 - The [feedback skill](agent/skills/review-panel-feedback/SKILL.md) separates what someone observed from what they recommended. The feedback reviewer can check a disagreement without deciding whom to hire. Keyword flags are hints and can miss unfamiliar wording.
-- The Eve channel asks before recording a note or delivery. The weekday 09:00 IST schedule prepares drafts only. Development schedules are triggered manually. No external messages are sent or calendar slots changed.
+- The Eve channel asks before recording an interview, schedule change, note or delivery. The weekday 09:00 IST schedule prepares drafts only. Development schedules are triggered manually. No external messages are sent or external calendar slots changed.
 
 ## Example conversations
 

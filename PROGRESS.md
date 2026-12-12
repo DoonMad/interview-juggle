@@ -1,4 +1,19 @@
 # Progress
+
+## Recruiter pilot
+
+12 December 2026 · `feature/recruiter-intake` from `main` at `db0f377`
+
+- [x] Start a separate empty workspace with `npm run pilot`. Save a round, restart the server, and verify both the saved appointment and the untouched 30-interview demo.
+- [x] Add interviews for new and existing candidates, move or cancel upcoming manual rounds, track per-round offer dates, and keep recruiter notes separate from evidence and Eve requests.
+- [x] Add approval-gated Eve tools for intake and schedule changes. Keep the feedback reviewer read-only.
+- [x] Check desktop and 390px mobile workflows in Chrome. Confirm an overlap keeps the form entries and shows the error. Verify the selected round controls the follow-up and private notes.
+- [x] Exercise simultaneous writes, retries, namesakes, calendar conflicts, midnight in IST, stale approvals and a 300-round backlog. Run `node scripts/stress-intake.mjs` with seeds 120026, 42, 8675309, 77 and 301. All 6,000 operations matched the independent model, including 2,514 expected conflicts. All 1,714 additional retries returned the existing ID.
+- [x] Verify two fresh extractions on Node 26.15.0. The pilot passed 7 web tests before dependency installation and 65 combined tests after installation. The development benchmark scored 60/60 across 12 cases. The agent-only package passed 44 tests. Both passed TypeScript, 46 scripted Eve checks and the build. The local build reported no production sandbox provider.
+- [ ] Rehearse the new intake tools with a live model and synthetic records. Review the branch with Apoorva before choosing the final agent-only ZIP.
+- [ ] Run a timed recruiter trial with fictional records. Check missed risks, wrong recipients and evidence errors. Keep real candidate data out until access controls, data protection and retention are addressed.
+
+## Earlier work
 - 12 Dec 2026, approximately 07:28 IST. Created the private DoonMad/interview-juggle repository, verified AbdulMalik1287's pending write invitation, and published main, feature/core-platform and feature/ai-ml.
 - Created issues #1–#4. Sent one onboarding email from Apoorva's personal account to Abdul. Codex identified itself as AI. Check issue #1 and replies for acknowledgement.
 - Core, local recruiter UI and Eve integration are in development. Coordinator checks are scheduled hourly through approximately 13:27 IST, subject to the desktop being available. Do not wait on the benchmark to deliver the application.

@@ -48,6 +48,54 @@ export default defineEval({
       t.check(notes().length, equals(1));
       t.check(notes()[0]?.panelist, equals("Farhan Qureshi"));
       t.check(notes()[0]?.text, equals("Diagnosed a rendering bug. Recommendation: hold."));
+
+      const briefOnly = { headers: { "x-recruiter-mode": "brief" } };
+      const intake = "Add the systems round";
+      const count = () => store.snapshot().interviews.length;
+      const before = count();
+      const blockedCreate = await t.send(intake, briefOnly);
+      blockedCreate.calledTool("create_interview", { status: "rejected", count: 1 });
+      t.check(count(), equals(before));
+      const deniedCreate = await t.send(intake);
+      deniedCreate.awaitingInput();
+      await deniedCreate.session.respondAll("deny");
+      t.check(count(), equals(before));
+      const create = await t.send(intake);
+      create.awaitingInput();
+      t.check(count(), equals(before));
+      await create.session.respondAll("approve");
+      t.check(count(), equals(before + 1));
+
+      const round = () => store.brief("trial-17").interviews[0];
+      const original = round();
+      t.check(original.panelists[0], equals("Ravi Joshi"));
+      t.check(original.startsAt, equals("2026-12-10T05:30:00.000Z"));
+      const move = `Move ${original.id} ${original.startsAt}`;
+      const blockedMove = await t.send(move, briefOnly);
+      blockedMove.calledTool("change_interview", { status: "rejected", count: 1 });
+      t.check(round().startsAt, equals(original.startsAt));
+      const approvedMove = await t.send(move);
+      approvedMove.awaitingInput();
+      t.check(round().startsAt, equals(original.startsAt));
+      await approvedMove.session.respondAll("approve");
+      t.check(round().startsAt, equals("2026-12-11T08:30:00.000Z"));
+
+      const brief = await t.send("Check the systems round deadline", briefOnly);
+      brief.calledTool("candidate_brief", { input: { candidateId: "trial-17" } });
+      brief.messageIncludes(/"kind":"offer-deadline"/);
+      brief.messageIncludes(/"owner":"HR team"/);
+
+      const cancel = `Cancel ${original.id} ${round().startsAt}`;
+      const deniedCancel = await t.send(cancel);
+      deniedCancel.awaitingInput();
+      await deniedCancel.session.respondAll("deny");
+      t.check(round().status, equals("scheduled"));
+      const approvedCancel = await t.send(cancel);
+      approvedCancel.awaitingInput();
+      await approvedCancel.session.respondAll("approve");
+      t.check(round().status, equals("cancelled"));
+      t.check(store.brief("trial-17").risks.length, equals(0));
+      t.check(count(), equals(before + 1));
     } finally {
       store.close();
     }

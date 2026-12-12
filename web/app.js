@@ -2,6 +2,11 @@ const workspace = document.querySelector('#workspace')
 const review = document.querySelector('#review')
 const dialogContent = document.querySelector('#dialog-content')
 const notice = document.querySelector('#feedback-message')
+const schedule = document.querySelector('#schedule')
+const scheduleForm = document.querySelector('#schedule-form')
+const picker = document.querySelector('#candidate-picker')
+const saveInterview = document.querySelector('#save-interview')
+const scheduleError = document.querySelector('#schedule-error')
 let data
 let view = 'queue'
 let selectedRiskId
@@ -9,6 +14,7 @@ let selectedInterviewId
 let detailTab = 'signal'
 let brief
 let briefError
+let briefRequest = 0
 let detailOpen = false
 let eveTurn
 let query = ''
@@ -21,7 +27,7 @@ function esc(value) {
 function date(value, options) {
   return new Intl.DateTimeFormat('en-IN', { timeZone: data.timezone, ...options }).format(new Date(value))
 }
-const day = value => date(value, { weekday: 'short', day: 'numeric', month: 'short' })
+const day = value => date(value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const time = value => date(value, { hour: '2-digit', minute: '2-digit', hour12: true })
 function initials(name) { return name.split(/\s+/).slice(0, 2).map(n => n[0]).join('') }
 function showNotice(text, error = false) {
@@ -52,6 +58,7 @@ function selection() {
   return { interview, risk: view === 'queue' ? risk : null }
 }
 async function loadBrief() {
+  const request = ++briefRequest
   eveTurn = undefined
   const candidate = selection().interview?.candidateId
   brief = undefined
@@ -59,9 +66,9 @@ async function loadBrief() {
   if (!candidate) return
   try {
     const result = await api('/api/brief/' + encodeURIComponent(candidate))
-    if (selection().interview?.candidateId === candidate) brief = result
+    if (request === briefRequest && selection().interview?.candidateId === candidate) brief = result
   } catch (err) {
-    if (selection().interview?.candidateId === candidate) briefError = err.message
+    if (request === briefRequest && selection().interview?.candidateId === candidate) briefError = err.message
   }
 }
 function chip(text, type) { return '<span class="chip ' + esc(type) + '">' + esc(text) + '</span>' }
@@ -81,24 +88,30 @@ function signalList() {
       return '<button class="row ' + (r.id === selectedRiskId ? 'selected' : '') + '" data-risk="' + esc(r.id) +
         '" aria-pressed="' + (r.id === selectedRiskId) + '"><span class="row-top">' + chip(r.severity, r.severity) +
         '<small class="owner">Owner · ' + esc(r.owner) + '</small></span><strong>' + esc(r.title) + '</strong><small>' +
-        esc(person.candidate + ' · ' + person.round) + '</small></button>'
+        esc(person.candidate + ' · ' + person.candidateId + ' · ' + person.round) + '</small></button>'
     }).join('') || '<p class="empty">' + (severity === 'all' ? 'No current risks.' : 'No risks at this severity.') + '</p>') + '</div></section>'
 }
+function roundStatus(i) {
+  if (i.status === 'cancelled' || i.source !== 'manual') return i.status
+  const elapsed = Date.parse(data.now) - Date.parse(i.startsAt)
+  return elapsed >= 0 && elapsed < 3600000 ? 'in progress' : i.status
+}
 function interviewRows() {
-  const matches = data.interviews.filter(i => (i.candidate + ' ' + i.role + ' ' + i.round).toLowerCase().includes(query.toLowerCase()))
+  const matches = data.interviews.filter(i => [i.candidate, i.candidateId, i.role, i.round, ...i.panelists]
+    .join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   return matches.map(i => '<button class="row ' + (i.id === selectedInterviewId ? 'selected' : '') +
     '" data-person="' + esc(i.id) + '" aria-pressed="' + (i.id === selectedInterviewId) + '"><span class="row-top"><small>' +
-    esc(day(i.startsAt) + ' · ' + time(i.startsAt)) + '</small>' + chip(i.status, '') + '</span><strong>' +
-    esc(i.candidate) + '</strong><small>' + esc(i.role + ' · ' + i.round) + '</small></button>').join('') ||
+    esc(slot(i)) + '</small>' + chip(roundStatus(i), '') + '</span><strong>' +
+    esc(i.candidate) + ' <small>· ' + esc(i.candidateId) + '</small></strong><small>' + esc(i.role + ' · ' + i.round) + '</small></button>').join('') ||
     '<p class="empty">No interviews match this search.</p>'
 }
 function interviewList() {
-  return '<section class="lane panel" aria-label="Interviews"><div class="section-head"><h2>Weekly roster</h2><small>' + data.interviews.length +
-    ' interviews</small></div><label class="search">Find an interview<input id="search" type="search" value="' +
-    esc(query) + '" placeholder="Candidate, role or round"></label><div id="roster" class="list">' + interviewRows() + '</div></section>'
+  return '<section class="lane panel" aria-label="Interviews"><div class="section-head"><h2>Interview roster</h2><small>' + data.interviews.length +
+    (data.interviews.length === 1 ? ' interview' : ' interviews') + '</small></div><label class="search">Find an interview<input id="search" type="search" value="' +
+    esc(query) + '" placeholder="Name, ID, role, round or panelist"></label><div id="roster" class="list">' + interviewRows() + '</div></section>'
 }
 function clarification(risk) {
-  if (!risk) return '<p>No open tracker risk needs clarification.</p>'
+  if (!risk) return '<p>No open risk for this round.</p>'
   return '<section class="eve" aria-label="Risk clarification"><div class="eyebrow">Tracker follow-up</div><h3>' +
     esc(risk.title) + '</h3><p>Owner · ' + esc(risk.owner) + '</p><p>' + esc(risk.nextStep) +
     '</p><details><summary>Source evidence (' + risk.evidence.length + ')</summary>' + evidence(risk.evidence) +
@@ -107,20 +120,34 @@ function clarification(risk) {
     (data.eveEnabled ? '' : ' disabled') + '>Ask Eve</button>' + (data.eveEnabled ? '' : '<small>Agent connection is off.</small>') +
     '<div id="eve-answer" aria-live="polite"></div></section>'
 }
-function briefBody(b, selected) {
+function briefBody(b, selected, interviewId) {
   if (briefError) return '<div class="empty"><h3>Manager brief unavailable</h3><p>' +
     esc(briefError) + '</p><button class="secondary" data-tab="brief">Retry brief</button></div>'
   if (!b) return '<p class="loading" role="status">Loading manager brief…</p>'
-  const risk = b.risks.find(r => r.id === selected?.id) ?? b.risks[0]
+  const risk = b.risks.find(r => r.interviewId === interviewId && (!selected || r.id === selected.id))
+  const others = b.risks.filter(r => r !== risk)
   return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p>' +
     '<h3>Interview history</h3><ul class="history">' + [...b.interviews].reverse().map(i =>
-      '<li><div class="eyebrow">' + esc(day(i.startsAt) + ' · ' + i.status) + '</div><strong>' + esc(i.round) +
+      '<li><div class="eyebrow">' + esc(slot(i) + ' · ' + roundStatus(i)) + '</div><strong>' + esc(i.round) +
       '</strong><small>' + esc(i.panelists.join(', ')) + '</small>' + (i.feedback.map(f =>
         '<blockquote><b>' + esc(f.panelist) + '</b><p>' + esc(f.text) + '</p></blockquote>').join('') ||
         '<p class="muted">No feedback recorded.</p>') + '</li>').join('') + '</ul>' + clarification(risk) +
-    (b.risks.length > 1 ? '<h3>Other next steps</h3><ul class="steps">' + b.risks.filter(r => r.id !== risk.id)
-      .map(r => '<li>' + esc(r.nextStep) + '</li>').join('') + '</ul>' : '') +
+    (others.length ? '<h3>Other next steps</h3><ul class="steps">' + others.map(r => {
+      const item = b.interviews.find(i => i.id === r.interviewId)
+      return '<li><strong>' + esc(item.round + ' · ' + slot(item) + ' · ' + r.owner) + '</strong><br>' + esc(r.nextStep) + '</li>'
+    }).join('') + '</ul>' : '') +
     '<details><summary>Brief evidence (' + b.evidence.length + ')</summary>' + evidence(b.evidence) + '</details>'
+}
+function privateNotes(i) {
+  if (detailTab !== 'brief' || brief?.candidateId !== i.candidateId) return ''
+  const notes = (brief.recruiterNotes ?? []).filter(n => n.interviewId === i.id)
+  return '<section class="recruiter-notes"><h3>Private recruiter notes</h3><small>' + esc(i.round + ' · ' + slot(i)) +
+    '</small><p>Saved locally for this round. Excluded from Eve and message drafts.</p>' +
+    notes.map(n => '<article><time datetime="' + esc(n.at) + '">' + esc(day(n.at) + ' · ' + time(n.at) + ' IST') +
+      '</time><p>' + esc(n.text) + '</p></article>').join('') +
+    '<form id="recruiter-note-form" data-id="' + esc(i.id) + '"><label>Recruiter note' +
+    '<textarea name="text" required maxlength="2000" rows="2"></textarea></label>' +
+    '<button class="secondary">Save private note</button></form></section>'
 }
 function noteForm(i) {
   if (i.status === 'cancelled' || Date.parse(i.startsAt) > Date.parse(data.now)) return ''
@@ -139,16 +166,27 @@ function signalBody(r) {
     evidence(r.evidence) + '<div class="next"><div><div class="eyebrow">Next action · ' +
     esc(r.owner) + '</div><p>' + esc(r.nextStep) + '</p></div>' + button + '</div>'
 }
+function editable(i) {
+  return i?.source === 'manual' && !i.calendar && i.status === 'scheduled' && Date.parse(i.startsAt) > Date.parse(data.now)
+}
+function slot(i) {
+  return day(i.startsAt) + ' · ' + time(i.startsAt) + ' IST'
+}
 function inspector() {
   const { interview: i, risk: r } = selection()
-  if (!i) return '<section class="panel"><p class="empty">Select an interview to see its details.</p></section>'
+  if (!i) return '<section class="panel inspector empty"><h2>No signal selected</h2><p>Open the roster to review an interview or add feedback.</p>' +
+    '<button class="secondary" data-view="interviews">View interviews</button></section>'
   return '<section class="panel inspector" aria-label="Candidate details">' +
     '<button class="back secondary" data-back type="button">← Back to list</button><header class="person"><span class="avatar" aria-hidden="true">' +
-    esc(initials(i.candidate)) + '</span><div><h2>' + esc(i.candidate) + '</h2><small>' + esc(i.role + ' · ' + i.round) +
-    '</small></div>' + (r ? chip(r.severity, r.severity) : '') + '</header><div class="tabs" aria-label="Interview views">' +
+    esc(initials(i.candidate)) + '</span><div><h2>' + esc(i.candidate) + '</h2><small>' + esc(i.candidateId + ' · ' + i.role + ' · ' + i.round) +
+    '</small></div>' + (r ? chip(r.severity, r.severity) : '') + '</header>' +
+    '<div class="slot"><small>' + esc(slot(i) + ' · ' + i.panelists.join(', ')) + '</small>' +
+    (editable(i) ? '<div class="slot-buttons"><button class="secondary" data-schedule="move">Reschedule</button>' +
+      '<button class="secondary danger" data-schedule="cancel">Cancel interview</button></div>' : '') + '</div>' +
+    '<div class="tabs" aria-label="Interview views">' +
     (r ? '<button data-tab="signal" aria-pressed="' + (detailTab === 'signal') + '">Signal detail</button>' : '') +
     '<button data-tab="brief" aria-pressed="' + (detailTab === 'brief') + '">Manager brief</button></div><div class="panel-body">' +
-    (r && detailTab === 'signal' ? signalBody(r) : briefBody(brief, r)) + noteForm(i) + '</div></section>'
+    (r && detailTab === 'signal' ? signalBody(r) : briefBody(brief, r, i.id)) + noteForm(i) + privateNotes(i) + '</div></section>'
 }
 function actionLog() {
   if (!data.actions.length) return '<section class="panel empty"><h2>No actions yet</h2><p>Open a queue signal and prepare a draft to start a review.</p></section>'
@@ -156,25 +194,33 @@ function actionLog() {
     String(b.createdAt).localeCompare(String(a.createdAt))).map(a => {
       const i = data.interviews.find(i => i.id === a.interviewId)
       return '<button class="log-row" data-review="' + esc(a.id) + '"><span><strong>' + esc(a.title) +
-        '</strong><small>' + esc((i?.candidate || '') + ' · To ' + a.recipient) + '</small></span>' + chip(a.status, a.status) + '</button>'
+        '</strong><small>' + esc((i ? i.candidate + ' · ' + i.candidateId : '') + ' · To ' + a.recipient) + '</small></span>' + chip(a.status, a.status) + '</button>'
     }).join('') + '</section>'
 }
 function render() {
-  const titles = { queue: 'Wednesday queue', interviews: 'Interviews', actions: 'Action log' }
-  document.querySelectorAll('[data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') })
+  const pilot = data.mode === 'pilot'
+  document.querySelector('.profile .avatar').textContent = pilot ? 'R' : 'P'
+  document.querySelector('.profile strong').textContent = pilot ? 'Recruiter' : 'Priyanka'
+  document.querySelector('.profile small').textContent = pilot ? 'Local workspace · IST' : 'Recruiter · Pune'
+  const titles = { queue: date(data.now, { weekday: 'long' }) + ' queue', interviews: 'Interviews', actions: 'Action log' }
+  document.querySelectorAll('#nav [data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') })
+  const roles = new Set(data.interviews.map(i => i.role)).size
   const counts = [
-    [data.interviews.length, 'Interviews this week', 'week', new Set(data.interviews.map(i => i.role)).size + ' roles'],
+    [data.interviews.length, 'Interviews tracked', 'week', roles + (roles === 1 ? ' role' : ' roles')],
     [data.risks.length, 'Risk signals', 'signals', data.risks.filter(r => r.severity === 'high').length + ' high severity'],
     [data.actions.filter(a => a.status === 'pending').length, 'Drafts awaiting review', 'drafts', 'Recruiter sign-off']
   ]
   workspace.innerHTML = '<div class="mast"><div class="eyebrow">' + esc(date(data.now, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })) +
-    '</div><div class="mast-title"><h1>' + titles[view] + '</h1><span class="local">Local simulation</span></div><p>' +
-    esc(time(data.now)) + ' IST · Fictional interview data</p></div>' +
+    '</div><div class="mast-title"><h1>' + esc(titles[view]) + '</h1><span class="local">' +
+    (pilot ? 'Local pilot' : 'Local simulation') + '</span>' +
+    '<button class="primary" data-schedule="add"><span aria-hidden="true">+</span> New interview</button></div><p>' +
+    esc(time(data.now)) + ' IST · ' + (pilot ? 'Simulated delivery' : 'Demo clock') + '</p></div>' +
     (view === 'queue' ? '<div class="metrics">' + counts.map(([count,label,style,description]) => '<div class="metric ' + style +
       '"><span>' + esc(label) + '</span><strong>' + count + '</strong><small>' + esc(description) +
       '</small></div>').join('') + '</div>' : '') +
-    (view === 'actions' ? actionLog() : '<div class="split' + (detailOpen ? ' detail-open' : '') + '">' +
-      (view === 'queue' ? signalList() : interviewList()) + inspector() + '</div>')
+    (view === 'actions' ? actionLog() : data.interviews.length ? '<div class="split' + (detailOpen ? ' detail-open' : '') + '">' +
+      (view === 'queue' ? signalList() : interviewList()) + inspector() + '</div>' :
+      '<section class="panel empty"><h2>Start your interview roster</h2><p>Choose New interview to schedule a round or log a past interview and record feedback.</p></section>')
 }
 function focusDetail() {
   const title = workspace.querySelector('.person h2')
@@ -203,6 +249,106 @@ function openDraft(a) {
       '">Approve simulation</button>' : '<button class="secondary" data-close>Close</button>') + '</div><p id="dialog-error" role="alert"></p>'
   if (!review.open) review.showModal()
 }
+
+function showFields(id, visible) {
+  const fields = document.getElementById(id)
+  fields.hidden = fields.disabled = !visible
+}
+function suggestions(id, values) {
+  document.getElementById(id).replaceChildren(...[...new Set(values)].sort().map(value => new Option(value, value)))
+}
+function openSchedule(action) {
+  const adding = action === 'add'
+  const cancelling = action === 'cancel'
+  const { interview } = selection()
+  if (!adding && !editable(interview)) return
+  scheduleForm.reset()
+  scheduleError.textContent = ''
+  scheduleForm.dataset.action = action
+  scheduleForm.dataset.id = adding ? '' : interview.id
+  scheduleForm.dataset.expectedStart = adding ? '' : interview.startsAt
+  document.querySelector('#schedule-title').textContent = adding ? 'New interview' : cancelling ? 'Cancel this interview?' : 'Reschedule interview'
+  document.querySelector('#schedule-context').textContent = adding ? '' :
+    [interview.candidate, interview.candidateId, interview.round, ...interview.panelists, slot(interview)].join(' · ')
+  saveInterview.textContent = adding ? 'Save interview' : cancelling ? 'Confirm cancellation' : 'Save new time'
+  saveInterview.classList.toggle('destructive', cancelling)
+  showFields('intake', adding)
+  showFields('new-candidate', adding)
+  showFields('timing', !cancelling)
+  if (adding) {
+    const people = [...new Map(data.interviews.map(i => [i.candidateId, i])).values()]
+    people.sort((a, b) => a.candidate.localeCompare(b.candidate))
+    picker.replaceChildren(new Option('New candidate', ''), ...people.map(i =>
+      new Option([i.candidate, i.candidateId, i.role].join(' · '), i.candidateId)))
+    suggestions('roles', people.map(i => i.role))
+    suggestions('panelists', data.interviews.flatMap(i => i.panelists))
+  }
+  if (!cancelling) {
+    // Date and time inputs contain wall time. Use IST even on machines in another zone.
+    const wall = new Date(Date.parse(adding ? data.now : interview.startsAt) + 330 * 60000).toISOString()
+    scheduleForm.elements.date.value = wall.slice(0, 10)
+    scheduleForm.elements.time.value = adding ? '' : wall.slice(11, 16)
+    document.querySelector('#time-hint').textContent = adding
+      ? '60 minutes. Enter a past time to log a previous interview.'
+      : 'Choose a future start for this 60-minute interview.'
+  }
+  schedule.showModal()
+  if (cancelling) scheduleForm.querySelector('[data-dismiss]').focus()
+  else if (adding) picker.focus()
+  else scheduleForm.elements.date.focus()
+}
+picker.addEventListener('change', () => {
+  showFields('new-candidate', !picker.value)
+  scheduleError.textContent = ''
+})
+schedule.addEventListener('cancel', e => { if (busy) e.preventDefault() })
+function showScheduleError(message) {
+  scheduleError.textContent = message
+  scheduleError.scrollIntoView({ block: 'nearest' })
+}
+scheduleForm.addEventListener('submit', async e => {
+  e.preventDefault()
+  if (busy) return
+  const { action, id, expectedStart } = scheduleForm.dataset
+  const fields = new FormData(scheduleForm)
+  const startsAt = fields.get('date') + 'T' + fields.get('time') + ':00+05:30'
+  const adding = action === 'add'
+  const cancelling = action === 'cancel'
+  const existing = data.interviews.find(i => i.candidateId === picker.value)
+  if (adding && !existing && data.interviews.some(i => i.candidateId === fields.get('candidateId').trim())) {
+    scheduleForm.elements.candidateId.focus({ preventScroll: true })
+    showScheduleError('That ID is already in use. Choose the existing candidate or enter a different ID.')
+    return
+  }
+  const payload = adding ? {
+    candidateId: existing?.candidateId ?? fields.get('candidateId'),
+    candidate: existing?.candidate ?? fields.get('candidate'),
+    role: existing?.role ?? fields.get('role'),
+    round: fields.get('round'), panelist: fields.get('panelist'), startsAt
+  } : { interviewId: id, expectedStart, ...(cancelling ? { status: 'cancelled' } : { startsAt }) }
+  if (adding && fields.get('offerDue')) payload.offerDue = fields.get('offerDue')
+  busy = true
+  saveInterview.disabled = true
+  scheduleError.textContent = ''
+  try {
+    const item = await api(adding ? '/api/interviews' : '/api/change-interview', payload)
+    schedule.close()
+    view = 'interviews'
+    query = ''
+    selectedInterviewId = item.id
+    detailOpen = true
+    detailTab = 'brief'
+    await refresh()
+    focusDetail()
+    showNotice((cancelling ? 'Interview cancelled' : 'Interview saved') + ' for ' + item.candidate + '. No messages were sent.')
+  } catch (err) {
+    if (schedule.open) showScheduleError(err.message)
+    else showNotice('The change was saved. Refresh to see the updated roster.', true)
+  } finally {
+    busy = false
+    saveInterview.disabled = false
+  }
+})
 async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
@@ -215,6 +361,8 @@ async function handleClick(e) {
     return
   }
   if (!data) return
+  if (b.dataset.schedule) { openSchedule(b.dataset.schedule); return }
+  if (b.hasAttribute('data-dismiss')) { schedule.close(); return }
   if (b.dataset.severity) {
     severity = b.dataset.severity
     if (!data.risks.some(r => r.id === selectedRiskId && (severity === 'all' || r.severity === severity))) {
@@ -256,8 +404,10 @@ async function handleClick(e) {
     if (b.dataset.tab) detailTab = b.dataset.tab
     if (detailTab === 'brief') {
       const pending = loadBrief()
+      const request = briefRequest
       render()
       await pending
+      if (request !== briefRequest || detailTab !== 'brief') return
     }
     render()
     if (b.dataset.risk || b.dataset.person) {
@@ -298,7 +448,8 @@ document.addEventListener('input', e => {
   if (e.target.id === 'search') { query = e.target.value; document.querySelector('#roster').innerHTML = interviewRows() }
 })
 document.addEventListener('submit', async e => {
-  if (e.target.id !== 'note-form') return
+  const recruiter = e.target.id === 'recruiter-note-form'
+  if (!recruiter && e.target.id !== 'note-form') return
   e.preventDefault()
   if (busy) return
   busy = true
@@ -307,10 +458,15 @@ document.addEventListener('submit', async e => {
   button.disabled = true
   try {
     const fields = new FormData(form)
-    await api('/api/feedback', { interviewId: form.dataset.id, panelist: fields.get('panelist'), text: fields.get('text') })
+    const payload = { interviewId: form.dataset.id, text: fields.get('text') }
+    if (!recruiter) payload.panelist = fields.get('panelist')
+    await api(recruiter ? '/api/recruiter-note' : '/api/feedback', payload)
     await refresh()
-    showNotice('Panel feedback recorded. The queue and manager brief now reflect the new evidence.')
-  } catch (err) { showNotice(err.message, true) }
+    showNotice(recruiter ? 'Private note saved for this round.' : 'Panel feedback recorded. The queue and manager brief now reflect the new evidence.')
+  } catch (err) {
+    showNotice(err.message, true)
+    notice.scrollIntoView({ block: 'nearest' })
+  }
   finally { busy = false; button.disabled = false }
 })
 loadWorkspace()
