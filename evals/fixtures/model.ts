@@ -7,6 +7,23 @@ export const modelSettings = {
     if (lastUserMessage === "Load the panel review procedure") {
       return { toolCalls: [{ name: "eve__skill", input: { name: "review-panel-feedback" } }] };
     }
+    if (lastUserMessage === "Add the systems round") {
+      return { toolCalls: [{ name: "create_interview", input: {
+        candidateId: "trial-17", candidate: "Asha Patil", role: "Backend SDE-2",
+        round: "Systems", panelist: "Ravi Joshi", startsAt: "2026-12-10T11:00:00+05:30",
+        offerDue: "2026-12-12",
+      } }] };
+    }
+    if (lastUserMessage === "Check the systems round deadline") {
+      return { toolCalls: [{ name: "candidate_brief", input: { candidateId: "trial-17" } }] };
+    }
+    const change = lastUserMessage?.match(/^(Move|Cancel) (\S+) (\S+)$/);
+    if (change) {
+      return { toolCalls: [{ name: "change_interview", input: {
+        interviewId: change[2], expectedStart: change[3],
+        ...(change[1] === "Move" ? { startsAt: "2026-12-11T14:00:00+05:30" } : { status: "cancelled" }),
+      } }] };
+    }
     if (lastUserMessage === "Record Farhan's observation") {
       return { toolCalls: [{ name: "record_panel_note", input: {
         interviewId: "i-sneha", panelist: "Farhan Qureshi",
