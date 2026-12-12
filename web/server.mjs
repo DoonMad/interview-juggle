@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { openStore } from '../core/store.mjs'
+import { askForEvidenceGaps, openEveClient } from './eve.mjs'
 
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -45,7 +46,7 @@ async function readInput(req, keys) {
   return input
 }
 
-export function createRecruiterServer(store) {
+export function createRecruiterServer(store, { eve = null } = {}) {
   return createServer(async (req, res) => {
     res.setHeader('cache-control', 'no-store')
     res.setHeader('x-content-type-options', 'nosniff')
@@ -65,12 +66,19 @@ export function createRecruiterServer(store) {
         res.writeHead(200, { 'content-type': type })
         return res.end(contents)
       }
-      if (req.method === 'GET' && path === '/api/snapshot') return json(200, store.snapshot())
+      if (req.method === 'GET' && path === '/api/snapshot') return json(200, { ...store.snapshot(), eveEnabled: !!eve })
       const brief = /^\/api\/brief\/([\w-]{1,100})$/.exec(path)
       if (req.method === 'GET' && brief) return json(200, store.brief(brief[1]))
-      if (Object.hasOwn(mutations, path)) {
+      if (Object.hasOwn(mutations, path) || path === '/api/ask-eve') {
         if (req.method !== 'POST') throw badRequest('Use POST.', 405)
         if (req.headers.origin !== origin) throw badRequest('Open the local recruiter workspace to make changes.', 403)
+        if (path === '/api/ask-eve') {
+          const { candidateId } = await readInput(req, ['candidateId'])
+          if (!/^[a-z0-9-]{1,100}$/.test(candidateId)) throw badRequest('Invalid candidate ID.')
+          if (!eve) throw badRequest('The Eve connection is off.', 503)
+          store.brief(candidateId)
+          return json(200, await askForEvidenceGaps(eve, candidateId))
+        }
         const [method, keys] = mutations[path]
         return json(200, store[method](await readInput(req, keys)))
       }
@@ -84,10 +92,11 @@ export function createRecruiterServer(store) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const eve = await openEveClient(process.env.EVE_AGENT_URL)
   const filename = process.env.RECRUITER_DB || fileURLToPath(new URL('../.local/recruiter.sqlite', import.meta.url))
   if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), { recursive: true })
   const store = openStore({ filename })
-  const server = createRecruiterServer(store)
+  const server = createRecruiterServer(store, { eve })
   server.on('close', () => store.close())
   server.on('error', err => { console.error(err.message); store.close(); process.exitCode = 1 })
   server.listen(Number(process.env.PORT ?? 4173), '127.0.0.1', () => {

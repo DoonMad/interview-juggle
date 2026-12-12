@@ -28,5 +28,5 @@ if ($Prepare) {
 if (!(Test-Path -LiteralPath $binary) -or !(Test-Path -LiteralPath $model)) {
     throw 'Model files missing. On Windows x64, run this script with -Prepare to download the optional local model.'
 }
-& $binary --model $model --host 127.0.0.1 --port 8097 --alias qwen3-4b --ctx-size 32768 --parallel 1 --gpu-layers auto --reasoning off --jinja
+& $binary --model $model --host 127.0.0.1 --port 8097 --alias qwen3-4b --ctx-size 32768 --parallel 1 --gpu-layers auto --reasoning off --jinja --cors-origins http://127.0.0.1:8097 --no-cors-credentials
 exit $LASTEXITCODE

@@ -8,6 +8,7 @@ let selectedRiskId
 let selectedInterviewId
 let detailTab = 'signal'
 let brief
+let eveTurn
 let query = ''
 let busy = false
 
@@ -45,6 +46,7 @@ function selection() {
   return { interview, risk: view === 'queue' ? risk : null }
 }
 async function loadBrief() {
+  eveTurn = undefined
   const candidate = selection().interview?.candidateId
   brief = undefined
   if (!candidate) return
@@ -82,7 +84,10 @@ function interviewList() {
 }
 function briefBody(b) {
   if (!b) return '<p>Loading manager brief…</p>'
-  return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p><h3>Next steps</h3>' +
+  return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p><section class="eve" aria-label="Ask Eve"><p>Which evidence gaps should the hiring manager clarify?</p><button type="button" class="secondary" data-ask-eve' +
+    (data.eveEnabled ? '' : ' disabled') + '>Ask Eve</button>' +
+    (data.eveEnabled ? '' : '<small>Agent connection is off.</small>') +
+    '<div id="eve-answer" aria-live="polite"></div></section><h3>Next steps</h3>' +
     (b.nextSteps.length ? '<ul class="steps">' + b.nextSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' : '<p>No outstanding steps.</p>') +
     '<h3>Interview history</h3><ul class="history">' + b.interviews.map(i =>
       '<li><strong>' + esc(i.round) + '</strong><small>' + esc(day(i.startsAt) + ' · ' + i.status + ' · ' + i.panelists.join(', ')) +
@@ -90,7 +95,7 @@ function briefBody(b) {
       '</li>').join('') + '</ul><details><summary>Brief evidence (' + b.evidence.length + ')</summary>' + evidence(b.evidence) + '</details>'
 }
 function noteForm(i) {
-  if (Date.parse(i.startsAt) > Date.parse(data.now)) return ''
+  if (i.status === 'cancelled' || Date.parse(i.startsAt) > Date.parse(data.now)) return ''
   return '<details class="note"><summary>Record panel feedback</summary><form id="note-form" data-id="' + esc(i.id) +
     '"><label>Panelist<select name="panelist">' + i.panelists.map(p => '<option>' + esc(p) + '</option>').join('') +
     '</select></label><label>Feedback<textarea name="text" required maxlength="4000" rows="3"></textarea></label><button class="secondary">Save feedback</button></form></details>'
@@ -148,9 +153,28 @@ async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
   if (b.hasAttribute('data-close')) { review.close(); return }
+  if (b.hasAttribute('data-ask-eve')) {
+    const turn = { candidateId: brief.candidateId }
+    eveTurn = turn
+    const answer = document.querySelector('#eve-answer')
+    b.disabled = true
+    answer.textContent = 'Eve is reviewing the recorded evidence…'
+    try {
+      const result = await api('/api/ask-eve', turn)
+      if (eveTurn === turn) answer.textContent = result.answer
+    } catch (err) {
+      if (eveTurn === turn) answer.textContent = err.message
+    } finally { b.disabled = false }
+    return
+  }
   if (b.dataset.view || b.dataset.risk || b.dataset.person || b.dataset.tab) {
     showNotice('')
-    if (b.dataset.view) { view = b.dataset.view; detailTab = view === 'interviews' ? 'brief' : 'signal' }
+    if (b.dataset.view) {
+      view = b.dataset.view
+      detailTab = view === 'interviews' ? 'brief' : 'signal'
+      await refresh()
+      return
+    }
     if (b.dataset.risk) { selectedRiskId = b.dataset.risk; detailTab = 'signal' }
     if (b.dataset.person) { selectedInterviewId = b.dataset.person; detailTab = 'brief' }
     if (b.dataset.tab) detailTab = b.dataset.tab
