@@ -1,6 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
-import {dirname} from 'node:path';
+import {dirname, resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {DEMO_NOW, TIMEZONE, localDate, seedInterviews} from './fixtures.mjs';
 import {assessNote, evaluate, makeBrief, publicRisk} from './assessment.mjs';
@@ -24,7 +24,19 @@ function zonedInstant(value, field) {
   }
   return new Date(value).toISOString();
 }
-function publicInterview({signals, ...interview}) {
+const hour = 3_600_000;
+function label(value, field) {
+  const text = requiredText(value,field,100);
+  if (/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value) || !/[\p{L}\p{N}]/u.test(text)) {
+    throw failure(400,'invalid_input','Enter a single line for ' + field + '.');
+  }
+  return text.normalize('NFC').replace(/\s+/gu,' ');
+}
+const key = text => text.normalize('NFKC').toLowerCase().trim().replace(/\s+/gu,' ');
+function publicInterview({signals, ...interview}, at) {
+  if (interview.source === 'manual' && interview.status === 'scheduled' && Date.parse(at) >= Date.parse(interview.startsAt) + hour) {
+    interview.status = interview.feedback.length ? 'completed' : 'elapsed';
+  }
   return {...interview, feedbackAssessment: interview.feedback.map(assessNote)};
 }
 function unpackAction(row) {
@@ -33,7 +45,14 @@ function unpackAction(row) {
   return {...action, status: row.status, decidedAt: row.decided_at};
 }
 
-export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
+export function openRecruiterStore() {
+  const mode = process.env.RECRUITER_MODE || 'demo';
+  const file = process.env.RECRUITER_DB || (mode === 'pilot' ? '.local/pilot.sqlite' : '.local/recruiter.sqlite');
+  return openStore({mode, filename: file === ':memory:' ? file : resolve(file)});
+}
+
+export function openStore({filename = ':memory:', mode = 'demo', now = mode === 'pilot' ? Date.now : DEMO_NOW} = {}) {
+  if (mode !== 'demo' && mode !== 'pilot') throw failure(400,'invalid_mode','Choose demo or pilot mode.');
   const clock = () => {
     const instant = new Date(typeof now === 'function' ? now() : now);
     if (!Number.isFinite(instant.getTime())) throw failure(400, 'invalid_clock', 'Invalid clock.');
@@ -44,7 +63,13 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
   const db = new DatabaseSync(filename);
   db.exec(`PRAGMA busy_timeout=5000;
     PRAGMA foreign_keys=ON;
+    CREATE TABLE IF NOT EXISTS workspace(id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS interviews(id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL, payload TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS interviews_candidate ON interviews(candidate_id);
+    CREATE TABLE IF NOT EXISTS recruiter_notes(
+      interview_id TEXT NOT NULL REFERENCES interviews(id), text TEXT NOT NULL, recorded_at TEXT NOT NULL,
+      UNIQUE(interview_id,text)
+    );
     CREATE UNIQUE INDEX IF NOT EXISTS interviews_calendar_event ON interviews(json_extract(payload,'$.calendar.eventId'));
     CREATE TABLE IF NOT EXISTS actions(
       id TEXT PRIMARY KEY, interview_id TEXT NOT NULL REFERENCES interviews(id), kind TEXT NOT NULL,
@@ -64,11 +89,39 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
       throw error;
     }
   }
-  transaction(() => {
-    if (db.prepare('SELECT id FROM interviews LIMIT 1').get()) return;
-    const insert = db.prepare('INSERT INTO interviews(id,candidate_id,payload) VALUES (?,?,?)');
-    for (const item of seedInterviews(start)) insert.run(item.id, item.candidateId, JSON.stringify(item));
-  });
+  try {
+    transaction(() => {
+      const saved = db.prepare('SELECT mode FROM workspace WHERE id=1').get();
+      const populated = db.prepare('SELECT id FROM interviews LIMIT 1').get();
+      // Databases predating workspace modes always contained the demo fixtures.
+      if ((saved?.mode ?? (populated ? 'demo' : mode)) !== mode) {
+        throw failure(409,'mode_conflict','This database belongs to another mode. Use a separate RECRUITER_DB.');
+      }
+      if (saved) return;
+      db.prepare('INSERT INTO workspace(id,mode) VALUES(1,?)').run(mode);
+      if (mode === 'pilot' || populated) return;
+      const insert = db.prepare('INSERT INTO interviews(id,candidate_id,payload) VALUES (?,?,?)');
+      for (const item of seedInterviews(start)) insert.run(item.id, item.candidateId, JSON.stringify(item));
+    });
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  function allInterviews() {
+    return db.prepare('SELECT payload FROM interviews').all().map(row => JSON.parse(row.payload));
+  }
+  // Check and write inside the same BEGIN IMMEDIATE, including across connections.
+  function checkSlot(item, others) {
+    const startMs = Date.parse(item.startsAt);
+    for (const other of others) {
+      if (other.id === item.id || other.status === 'cancelled') continue;
+      if (Math.abs(Date.parse(other.startsAt) - startMs) >= hour) continue;
+      if (other.candidateId === item.candidateId) throw failure(409,'candidate_busy','This candidate already has an overlapping interview.');
+      if (other.panelists.some(p => item.panelists.some(name => key(p) === key(name)))) {
+        throw failure(409,'panelist_busy','This panelist already has an overlapping interview.');
+      }
+    }
+  }
   function readInterview(id) {
     const row = db.prepare('SELECT payload FROM interviews WHERE id=?').get(requiredText(id, 'interview ID', 100));
     if (!row) throw failure(404,'interview_not_found','Interview not found.');
@@ -93,11 +146,14 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
   function stale(id, at) {
     db.prepare("UPDATE actions SET status='stale', decided_at=? WHERE id=? AND status='pending'").run(at, id);
   }
-  function saveInterview(item, at) {
-    db.prepare('UPDATE interviews SET payload=? WHERE id=?').run(JSON.stringify(item),item.id);
+  function invalidateDrafts(item, at) {
     db.prepare("UPDATE actions SET status='stale',decided_at=? WHERE status='pending' AND interview_id IN (SELECT id FROM interviews WHERE candidate_id=?)")
       .run(at,item.candidateId);
-    return publicInterview(item);
+  }
+  function saveInterview(item, at) {
+    db.prepare('UPDATE interviews SET payload=? WHERE id=?').run(JSON.stringify(item),item.id);
+    invalidateDrafts(item,at);
+    return publicInterview(item, at);
   }
   function stillCurrent(row, at) {
     const item = readInterview(row.interview_id);
@@ -109,10 +165,10 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
     snapshot() {
       return transaction(() => {
         const at = clock();
-        const rows = db.prepare('SELECT payload FROM interviews').all();
-        const all = rows.map(row => JSON.parse(row.payload)).sort((a,b) => a.startsAt.localeCompare(b.startsAt));
+        const all = allInterviews().sort((a,b) => a.startsAt.localeCompare(b.startsAt));
+        const byCandidate = Map.groupBy(all, item => item.candidateId);
         const current = all.filter(i => i.week === 'current');
-        const risks = current.flatMap(i => evaluate(i,all.filter(h => h.candidateId === i.candidateId),at).map(publicRisk))
+        const risks = current.flatMap(i => evaluate(i,byCandidate.get(i.candidateId),at).map(publicRisk))
           .sort((a,b) => (a.severity === 'high' ? 0 : 1) - (b.severity === 'high' ? 0 : 1));
         const rowsOfActions = db.prepare('SELECT * FROM actions ORDER BY rowid DESC').all();
         for (const row of rowsOfActions) {
@@ -122,15 +178,101 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
             row.decided_at = at;
           }
         }
-        return {now: at, timezone: TIMEZONE, interviews: current.map(publicInterview), risks, actions: rowsOfActions.map(unpackAction)};
+        return {mode, now: at, timezone: TIMEZONE, interviews: current.map(i => publicInterview(i,at)), risks, actions: rowsOfActions.map(unpackAction)};
       });
+    },
+    /** @param {{candidateId:string, candidate:string, role:string, round:string, panelist:string, startsAt:string, offerDue?:string}} input */
+    createInterview(input) {
+      const {candidateId, offerDue} = input;
+      if (offerDue !== undefined) {
+        if (typeof offerDue !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(offerDue)) {
+          throw failure(400,'invalid_deadline','Use a calendar date for the offer deadline.');
+        }
+        zonedInstant(offerDue + 'T00:00:00Z','offer deadline');
+      }
+      if (typeof candidateId !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(candidateId)) {
+        throw failure(400,'invalid_candidate_id','Use a candidate reference of 1–64 lowercase letters, digits or hyphens, starting with a letter or digit.');
+      }
+      const candidate = label(input.candidate,'candidate');
+      const role = label(input.role,'role');
+      const round = label(input.round,'round');
+      const panelist = label(input.panelist,'panelist');
+      const startsAt = zonedInstant(input.startsAt,'startsAt');
+      return transaction(() => {
+        const all = allInterviews();
+        const existing = all.filter(i => i.candidateId === candidateId);
+        if (existing.some(i => key(i.candidate) !== key(candidate) || key(i.role) !== key(role))) {
+          throw failure(409,'identity_conflict','That reference belongs to a different candidate or role. Check the roster or use a new reference.');
+        }
+        const at = clock();
+        const matches = existing.filter(i => i.source === 'manual' &&
+          key(i.round) === key(round) && key(i.panelists[0]) === key(panelist));
+        const same = matches.find(i => i.startsAt === startsAt && i.status !== 'cancelled');
+        if (same) {
+          if (same.offerDue !== offerDue) throw failure(409,'deadline_conflict','This interview already exists with a different deadline. Review the original record.');
+          return publicInterview(same, at);
+        }
+        if (matches.some(i => i.signals.originalStart === startsAt || i.startsAt === startsAt)) {
+          throw failure(409,'stale_interview','This booking was moved or cancelled. Check the roster before booking a different time.');
+        }
+        const item = {id: 'i-' + randomUUID(), candidateId, candidate: existing[0]?.candidate ?? candidate,
+          role: existing[0]?.role ?? role, round, panelists:[panelist], startsAt, source:'manual',
+          status:'scheduled', week:'current', feedback:[], signals:{originalStart:startsAt},
+          ...(offerDue && {offerDue})};
+        checkSlot(item,all);
+        db.prepare('INSERT INTO interviews(id,candidate_id,payload) VALUES(?,?,?)')
+          .run(item.id,candidateId,JSON.stringify(item));
+        invalidateDrafts(item,at);
+        return publicInterview(item, at);
+      });
+    },
+    /** @param {{interviewId:string, expectedStart:string, startsAt?:string, status?:string}} input */
+    changeInterview({interviewId,expectedStart,startsAt,status}) {
+      if ((status !== undefined && status !== 'cancelled') || (startsAt === undefined) !== (status === 'cancelled')) {
+        throw failure(400,'invalid_change','Choose either a new start time or cancellation.');
+      }
+      const expected = zonedInstant(expectedStart,'expectedStart');
+      const next = startsAt === undefined ? null : zonedInstant(startsAt,'startsAt');
+      return transaction(() => {
+        const item = readInterview(interviewId);
+        const at = clock();
+        if (item.source !== 'manual' || item.calendar || item.startsAt <= at || item.feedback.length) {
+          throw failure(409,'locked_interview','Only future, manually entered interviews can be changed here.');
+        }
+        if (item.startsAt !== expected || item.status === 'cancelled') {
+          throw failure(409,'stale_interview','This interview has changed. Refresh the roster before retrying.');
+        }
+        if (next) {
+          if (next <= at) throw failure(409,'past_slot','Choose a time in the future.');
+          if (item.startsAt === next) return publicInterview(item,at);
+          item.startsAt = next;
+          checkSlot(item,allInterviews());
+        } else item.status = 'cancelled';
+        return saveInterview(item,at);
+      });
+    },
+    // These rows are deliberately separate from interview payloads, prompts and drafts.
+    addRecruiterNote({interviewId,text}) {
+      const note = requiredText(text,'recruiter note',2000);
+      return transaction(() => {
+        const item = readInterview(interviewId);
+        db.prepare('INSERT INTO recruiter_notes(interview_id,text,recorded_at) VALUES(?,?,?) ON CONFLICT(interview_id,text) DO NOTHING')
+          .run(item.id,note,clock());
+        const {recorded_at:at} = db.prepare('SELECT recorded_at FROM recruiter_notes WHERE interview_id=? AND text=?').get(item.id,note);
+        return {interviewId:item.id,text:note,at};
+      });
+    },
+    recruiterNotes(candidateId) {
+      return db.prepare(`SELECT n.interview_id AS interviewId, n.text, n.recorded_at AS at
+        FROM recruiter_notes n JOIN interviews i ON n.interview_id=i.id
+        WHERE i.candidate_id=? ORDER BY n.rowid`).all(requiredText(candidateId,'candidate ID',100)).map(row=>({...row}));
     },
     brief(candidateId) {
       return transaction(() => {
         const history = historyFor(candidateId);
         const at = clock();
         const risks = history.filter(i => i.week === 'current').flatMap(i => evaluate(i,history,at));
-        return makeBrief(history.map(publicInterview),risks);
+        return makeBrief(history.map(i => publicInterview(i,at)),risks);
       }, false);
     },
     /** @param {{interviewId: string, kind: string, scheduled?: boolean}} input */
@@ -191,7 +333,7 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
         const note = requiredText(text,'feedback',4000);
         if (item.status === 'cancelled') throw failure(409,'interview_cancelled','Feedback is closed for a cancelled interview.');
         if (Date.parse(item.startsAt) > Date.parse(at)) throw failure(409,'interview_upcoming','Feedback opens when the interview starts.');
-        if (item.feedback.some(n => n.panelist === name && n.text === note)) return publicInterview(item);
+        if (item.feedback.some(n => n.panelist === name && n.text === note)) return publicInterview(item,at);
         item.feedback.push({panelist: name, text: note, at});
         return saveInterview(item,at);
       });
@@ -211,7 +353,14 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
           if (revision === item.calendar.updatedAt && (status !== item.status || startTime !== item.startsAt)) {
             throw failure(409,'calendar_revision_conflict','The same calendar revision contains conflicting changes.');
           }
-          return publicInterview(item);
+          return publicInterview(item,clock());
+        }
+        if (item.source === 'manual') {
+          if ((!item.calendar && item.status === 'cancelled') ||
+              (item.feedback.length && (startTime !== item.startsAt || status !== item.status))) {
+            throw failure(409,'locked_interview','Review the cancellation or recorded feedback before importing this event.');
+          }
+          if (status === 'scheduled') checkSlot({...item, startsAt:startTime},allInterviews());
         }
         item.startsAt = startTime;
         item.status = status;

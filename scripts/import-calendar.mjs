@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { openStore } from '../core/store.mjs';
+import { openRecruiterStore } from '../core/store.mjs';
 
 // Explicit pairing prevents two people with the same name from sharing an interview.
 export function applyGoogleEvent(store, interviewId, calendarId, event) {
@@ -37,7 +37,7 @@ async function main() {
     throw new Error('Usage: node scripts/import-calendar.mjs --file INTERVIEW_ID CALENDAR_ID EVENT.json (or --google INTERVIEW_ID CALENDAR_ID EVENT_ID)');
   }
   const event = mode === '--file' ? JSON.parse(readFileSync(source, 'utf8')) : await fetchGoogleEvent(calendarId, source, process.env.GOOGLE_CALENDAR_ACCESS_TOKEN);
-  const store = openStore({ filename: process.env.RECRUITER_DB || '.local/recruiter.sqlite' });
+  const store = openRecruiterStore();
   try {
     const record = applyGoogleEvent(store, interviewId, calendarId, event);
     console.log(JSON.stringify({ interviewId: record.id, startsAt: record.startsAt, status: record.status }));

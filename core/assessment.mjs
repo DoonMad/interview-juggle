@@ -1,7 +1,7 @@
 import {TIMEZONE, localDate} from './fixtures.mjs';
 
 const when = instant => new Intl.DateTimeFormat('en-IN', {
-  weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: TIMEZONE
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TIMEZONE
 }).format(new Date(instant));
 const source = (source, detail) => ({source, detail});
 const noteEvidence = note => source('Panel feedback · ' + note.panelist, '“' + note.text + '” · ' + when(note.at) + ' IST');
@@ -63,6 +63,18 @@ export function evaluate(interview, history, now) {
       evidence, nextStep, recipient, clarificationQuestion, draft, deliveryKey});
   }
   const promise = signals.promise;
+  if (interview.source === 'manual' && !feedback.length && Date.parse(now) - Date.parse(startsAt) >= 86_400_000) {
+    const panelist = panelists[0];
+    const slot = when(startsAt) + ' IST';
+    risk('follow-up','medium','Check whether feedback is due',
+      'The scheduled start was at least 24 hours ago. No feedback is on file. Confirm the interview took place.',
+      [source('Recruiter schedule',interview.round + ' scheduled for ' + slot + '.'),
+        source('Feedback register','No feedback recorded from ' + panelist + '.')],
+      'Confirm the round took place before requesting feedback.',panelist,
+      panelist + ', if the round took place, what observation and next step can you share for ' + candidate + '?',
+      'Hi ' + panelist + ', if the ' + interview.round + ' with ' + candidate + ' scheduled for ' + slot +
+        ' went ahead, could you share one example and the next step you recommend? Thanks');
+  }
   if (promise && startsAt <= promise.at && Date.parse(now) >= Date.parse(promise.dueAt) && !feedback.some(n => n.panelist === promise.panelist)) {
     risk('follow-up','medium','Promised feedback is overdue',
       promise.panelist + ' promised feedback by end of day. No note has arrived.',
@@ -105,7 +117,21 @@ export function evaluate(interview, history, now) {
         : 'Hi ' + candidate + ', thanks for flagging the broken link. We’ll check it with the panel. Could you share a couple of times' + askTime + ' that work for you, in IST? I’ll confirm the slot and send a working link once the panel is available. Thanks, Priyanka',
       movedToRequestedDay ? startsAt : null);
   }
-  if (signals.deadline) {
+  if (interview.offerDue) {
+    const due = interview.offerDue;
+    const day = localDate(now);
+    const overdue = day > due;
+    const timing = overdue ? 'has passed' : day === due ? 'is today' : 'is approaching';
+    const slot = localDate(startsAt) > due ? ' The scheduled round falls after that date.' : '';
+    risk('offer-deadline','high','Competing offer deadline ' + timing,
+      'The recorded offer deadline ' + timing + ' (' + due + ' IST).' + slot,
+      [source('Recruiter entry','Offer response due ' + due + ' IST. No time of day was supplied.'),
+        source('Interview schedule',interview.round + ' on ' + when(startsAt) + ' IST.')],
+      overdue ? 'Check the current offer status with HR.' : 'Agree on an owner for the next update with HR.',
+      'HR team','Who on the HR team can coordinate ' + candidate + '’s update about the ' + due + ' offer deadline?',
+      'Hi team, the recorded offer deadline for ' + candidate + ' (' + due + ' IST) ' + timing + '.' + slot +
+        (overdue ? ' Could you confirm the current status and who will follow up?' : ' Could you confirm who will own the next update?'));
+  } else if (signals.deadline) {
     const roundDay = new Intl.DateTimeFormat('en-IN',{weekday:'long',timeZone:TIMEZONE}).format(new Date(startsAt));
     risk('offer-deadline','high','Competing offer has a Monday deadline',
       'The candidate needs to answer a competing offer by Monday. The HR round is scheduled for ' + when(startsAt) + ' IST.',
@@ -149,6 +175,9 @@ export function evaluate(interview, history, now) {
         'Hi ' + panelist + ', thanks for the specific observations on ' + candidate + '. Could you add whether you recommend advancing, holding, or declining, and briefly explain the reason? Thanks, Priyanka');
     }
   }
+  if (interview.source === 'manual') {
+    for (const r of risks) r.draft = r.draft.replace(/Thanks, Priyanka$/, 'Thanks');
+  }
   return risks;
 }
 
@@ -158,6 +187,12 @@ export function publicRisk({recipient, draft, deliveryKey, ...risk}) {
 
 export function makeBrief(history, risks) {
   const interview = history.at(-1);
+  const reasons = risks.map(risk => {
+    const item = history.find(i => i.id === risk.interviewId);
+    if (history.length === 1 || !item) return risk.reason;
+    return item.round + ' (' + when(item.startsAt) + ' IST) — ' + risk.reason;
+  });
+  const cancellation = interview.calendar ? 'Calendar status is cancelled. ' : 'This round was cancelled in the tracker. ';
   const notes = history.flatMap(i => i.feedback);
   const unique = new Map();
   const previous = priorConcern(history.slice(0,-1));
@@ -169,8 +204,8 @@ export function makeBrief(history, risks) {
   return {
     candidateId: interview.candidateId, candidate: interview.candidate, role: interview.role,
     summary: interview.candidate + ' · ' + interview.role + '. ' + interview.round + ' on ' +
-      when(interview.startsAt) + ' IST with ' + interview.panelists.join(' and ') + '. ' + (interview.status === 'cancelled' ? 'Calendar status is cancelled. ' : '') +
-      (risks.length ? risks.map(r => r.reason).join(' ') : notes.length ? 'Panel feedback is on file.' : 'No feedback is recorded yet.') + historicalContext,
+      when(interview.startsAt) + ' IST with ' + interview.panelists.join(' and ') + '. ' + (interview.status === 'cancelled' ? cancellation : '') +
+      (reasons.length ? reasons.join(' ') : notes.length ? 'Panel feedback is on file.' : 'No feedback is recorded yet.') + historicalContext,
     interviews: history, risks: risks.map(publicRisk), evidence: [...unique.values()],
     nextSteps: [...new Set(risks.map(r => r.nextStep))]
   };

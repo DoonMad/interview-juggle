@@ -4,7 +4,11 @@ Import `openStore` and `DEMO_NOW` from `./core/store.mjs`. All calls are synchro
 
 | Call | Result |
 | --- | --- |
-| `snapshot()` | `{now,timezone,interviews,risks,actions}`. The roster contains the 30 interviews in the fixture week. Candidate briefs also include earlier rounds. |
+| `snapshot()` | `{mode,now,timezone,interviews,risks,actions}`. Demo starts with 30 current interviews. Pilot includes all manually recorded rounds across dates. |
+| `createInterview({candidateId,candidate,role,round,panelist,startsAt,offerDue?})` | Records one 60-minute round. Returns the existing record on an identical retry. |
+| `changeInterview({interviewId,expectedStart,startsAt})` | Moves a future manual round to a future slot. Replace `startsAt` with `status:'cancelled'` to cancel. A stale original time returns 409. |
+| `addRecruiterNote({interviewId,text})` | Returns `{interviewId,text,at}`. Identical trimmed notes on the same round retain the original timestamp. Maximum 2,000 characters. |
+| `recruiterNotes(candidateId)` | Local dashboard notes only. Kept outside panel evidence, tracker briefs, Eve tool responses and drafts. The dashboard brief endpoint adds them as a separate field. |
 | `brief(candidateId)` | `{candidateId,candidate,role,summary,interviews,risks,evidence,nextSteps}` ordered from oldest interview to latest. |
 | `propose({interviewId,kind})` | Creates or retrieves a pending draft from a current risk. Returns the action. |
 | `decide({actionId,approve})` | Accepts a boolean and returns the stored action. Approval records exactly one simulated local delivery. Rejection records no delivery. |
@@ -23,6 +27,14 @@ When an imported invite moves to the day the candidate requested, checking acces
 
 Pass `scheduled:true` to `propose` for an unattended review. A previous rejection suppresses another scheduled draft for the same evidence across days. A manual request can retry immediately. A change in the underlying records permits a new scheduled draft.
 
-All timestamps, including Imran’s Wednesday morning email, are synthetic for the demonstration. Farhan’s Tuesday 18:00 message promised feedback by end of day. The demo treats that as due at the start of Wednesday in Pune. Relative dates in candidate replies are anchored to the incoming email.
+## Workspace modes
+
+`openRecruiterStore()` opens the shared file for the dashboard, Eve and calendar import. `RECRUITER_MODE` defaults to `demo` with a fixed clock and `.local/recruiter.sqlite`. The demo uses synthetic timestamps. Farhan’s Tuesday 18:00 message promised feedback by end of day. The demo treats that as due at the start of Wednesday in Pune. Relative dates in candidate replies are anchored to the incoming email.
+
+`pilot` starts empty with the system clock and `.local/pilot.sqlite`. `RECRUITER_DB` overrides the filename. Each database belongs to one mode. Use `openStore({mode:'pilot', now})` for an isolated rehearsal. Pilot retains every round in the tracked roster, including cancellations.
+
+Use a stable reference matching `[a-z0-9][a-z0-9-]{0,63}` for one person and role. Names alone never identify candidates. The tracker blocks overlapping slots for that reference or the same normalized panelist name. A booking and the overlap check run in one write transaction. Enter a zoned ISO start and optionally a date-only `offerDue` in IST for that round. A competing deadline flags HR for review. Moving or cancelling a round preserves its history and invalidates pending drafts.
+
+Feedback opens at the scheduled start. After one hour, a manual round reports `elapsed` without feedback or `completed` with feedback. After 24 hours without feedback, the tracker asks the recruiter to verify attendance before following up. Calendar imports cannot move a manual round with feedback, silently reopen a local cancellation or double book a slot.
 
 Calendar fields are required. Use ISO timestamps with an explicit timezone and a status of `scheduled` or `cancelled`. The first import binds an event to one interview. Older revisions and identical replays return the current interview. Conflicting revisions or bindings raise 409. A changed revision invalidates pending approvals. Cancelled interviews remain in the tracked cohort and do not produce actionable risks.
