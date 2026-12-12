@@ -41,8 +41,9 @@ PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are 
 
 - [x] Address the review on [PR #7](https://github.com/DoonMad/interview-juggle/pull/7) in `73a5a6c`. The explicit unassessed case fails if relabelled as missing detail. The new disclosure probe reproduces the old validator bug.
 - [x] Open [PR #9](https://github.com/DoonMad/interview-juggle/pull/9) against the merged Stitch redesign. It restricts internal questions, aligns tracker and brief logic, and adds the Eve feedback skill.
-- [x] Test the combined sources on Node 26.15.0. All 12 benchmark and 29 application tests passed, along with type checking, 23 offline Eve checks and the build. The revised extractor scored 54/60 with the old tracker and 60/60 with the proposed fixes. These are 12 development cases with scripted reply probes.
-- [x] Run `node scripts/package-agent.mjs` and verify the extracted agent-only ZIP. It passed 23 Node tests, 23 offline Eve checks, type checking and the build.
+- [x] Reproduce and fix both [cross-round regressions](https://github.com/DoonMad/interview-juggle/pull/9#discussion_r4898115240) in `3bf551c`. Both now preserve Neha's attributed concurrency concern and direct the question to Arjun. Conditional and withheld recommendations remain open.
+- [x] Test the combined sources on Node 26.15.0. All 12 benchmark and 31 application tests passed. The revised extractor scored 54/60 with the old tracker and 60/60 with the proposed fixes. These are 12 development cases with scripted reply probes.
+- [x] Run `node scripts/package-agent.mjs` and verify the extracted agent-only ZIP. It passed 25 Node tests, 23 offline Eve checks, type checking and the build.
 - [ ] Review and merge #9 first. Rerun #7 on the updated main and merge it after review. On the old runtime the disclosure probe and its parent fail.
 - [ ] Rehearse the final agent with a live model before submitting the single ZIP.
 
