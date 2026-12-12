@@ -1,0 +1,7 @@
+# Decisions
+
+- Greenhouse already offers configurable scorecard nudges. GoodTime already handles scheduling against interviewer availability. A generic reminder bot would leave the central feedback-quality problem unsolved. Our prototype focuses on attributed disagreement, a targeted clarification, and a recruiter-approved next step. [Greenhouse](https://support.greenhouse.io/hc/en-us/articles/360047691292-Configure-a-scorecard-reminder-notification) · [GoodTime](https://support.goodtime.io/articles/7305633979-how-to-automatic-scheduling)
+- We considered a calendar-only assistant (quick to demo, little feedback value) and deep live ATS integration (realistic, costly to provision and replay). A shared fictional tracker plus Eve tools lets reviewers reproduce messy cases and exercise approval without real candidates or expenses.
+- Use local SQLite for persistent state across UI and agent sessions. Use explicit rules for actions, recipients and timing. Use natural language for evidence and follow-up questions. Keep the author's original words.
+- The organizer permits changing the sample data and lists the Eve features as optional. Its brief requests a ZIP and excludes memory and sandbox setup. The submission form lists supported formats without ZIP and gives no exact cutoff. Only Apoorva may submit.
+- The written problem and organizer email reviewed do not state a restriction on AI assistance. Orientation-only rules are unverified. External technical communications identify Codex as AI.
