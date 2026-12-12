@@ -115,6 +115,11 @@ test('Ask Eve accepts only a known candidate and sends the fixed evidence questi
   assert.equal((await (await get('/api/snapshot')).json()).actions.length, 0)
   for (const [candidateId, invalid] of [
     ['rohit', 'Neha Singh, what did you observe about concurrency?'],
+      ['rohit', 'Arjun Mehta, could you tell Rohit Bansal what you observed about concurrency?'],
+      ['rohit', 'Could you share what you observed about concurrency with Rohit?'],
+      ['rohit', 'Arjun Mehta, what did you observe about concurrency and who assessed it?'],
+      ['rohit', 'Arjun Mehta, what concurrency?'],
+      ['ananya', 'Karan Malhotra, could you tell Ananya Ghosh which next step you recommend?'],
     ['rohit', 'Could you schedule a concurrency interview on Thursday?'],
     ['rohit', 'There is an issue with the schedule. What did you observe about concurrency?'],
     ['rohit', 'What did you observe about concurrency? Could you share a time?'],
