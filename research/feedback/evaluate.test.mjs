@@ -120,7 +120,7 @@ test('score the offline note baseline on all cases', t => {
       t.diagnostic(`${item.id}: ${missed.join(', ')}. Expected ${JSON.stringify(item.expected)}. Got ${JSON.stringify(actual)}.`);
     }
   }
-  for (const id of seedIds) assert.ok(passed.some(({ item }) => item.id === id), `${id} regressed`);
+  assert.equal(passed.length, cases.length, 'Every labelled case must pass all five checks');
 });
 
 test('Rohit follow-ups keep both notes and reject misdirected questions', async t => {
