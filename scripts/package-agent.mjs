@@ -3,7 +3,8 @@ import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, 
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-// Stage only the agent's runtime and its offline checks, including uncommitted source.
+// The submission stays agent-only. Opt in to the dashboard and benchmark for pilot use.
+const pilot = process.argv.includes('--pilot');
 const project = fileURLToPath(new URL('../', import.meta.url));
 const files = [
   'package-lock.json', 'tsconfig.json',
@@ -15,27 +16,38 @@ const files = [
   'agent/tools/candidate_brief.ts', 'agent/tools/dispatch_follow_up.ts',
   'agent/tools/morning_queue.ts', 'agent/tools/prepare_follow_up.ts',
   'agent/tools/record_panel_note.ts',
+  'agent/tools/create_interview.ts', 'agent/tools/change_interview.ts',
   'core/assessment.mjs', 'core/fixtures.mjs', 'core/store.mjs',
   'evals/evals.config.ts', 'evals/offline.mjs', 'evals/rohit.eval.ts',
   'evals/fixtures/approval.fixture.ts', 'evals/fixtures/model.ts',
   'fixtures/imran-calendar.json', 'tests/core.test.mjs', 'tests/feedback.test.mjs',
+  'tests/intake.test.mjs',
 ];
+
+if (pilot) files.push(
+  'web/app.js', 'web/index.html', 'web/styles.css', 'web/eve.mjs', 'web/server.mjs',
+  'tests/web.test.mjs', 'tests/calendar.test.mjs', 'scripts/import-calendar.mjs',
+  'research/feedback/cases.json', 'research/feedback/evaluate.test.mjs', 'research/feedback/rubric.md',
+);
 
 const dist = join(project, 'dist');
 mkdirSync(dist, {recursive: true});
 const stage = mkdtempSync(join(dist, 'stage-'));
 const root = 'interview-juggle';
 const bundle = join(stage, root);
-const archive = 'interview-juggle-agent.zip';
+const archive = pilot ? 'interview-juggle-pilot.zip' : 'interview-juggle-agent.zip';
 try {
   for (const file of files) {
     const destination = join(bundle, file);
     mkdirSync(dirname(destination), {recursive: true});
     copyFileSync(join(project, file), destination);
   }
-  copyFileSync(join(project, 'SUBMISSION.md'), join(bundle, 'README.md'));
+  copyFileSync(join(project, pilot ? 'PILOT.md' : 'SUBMISSION.md'), join(bundle, 'README.md'));
   const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
-  delete manifest.scripts.demo;
+  if (!pilot) {
+    delete manifest.scripts.demo;
+    delete manifest.scripts.pilot;
+  }
   writeFileSync(join(bundle, 'package.json'), JSON.stringify(manifest, null, 2) + '\n');
 
   // Build a fresh archive so removed files cannot persist from an earlier run.

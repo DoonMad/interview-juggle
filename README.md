@@ -6,6 +6,8 @@ Priyanka is running 30 interviews this week. A calendar says a panelist is free,
 
 ## Run the recruiter workspace
 
+To start with an empty roster and the current clock, run `npm run pilot` on Node 26.x. See the [pilot walkthrough](PILOT.md) for scheduling, feedback, private notes and using Eve with the same data. Run `node scripts/package-agent.mjs --pilot` for the dashboard bundle. The default packager still produces the agent-only submission.
+
 Use Node 26.x and npm. From the extracted project directory:
 
 ```sh
@@ -37,6 +39,7 @@ To enable **Ask Eve** inside the manager brief, start the dashboard with the pro
 - **Weekday 09:00 IST schedule** prepares the morning review. In development the scheduler is triggered manually. With Eve running locally on its default port, run `curl -X POST http://127.0.0.1:2000/eve/v1/dev/schedules/morning-review`.
 - **Calendar import** accepts one explicitly matched Google Calendar event and updates SQLite. To rehearse a change after preparing Imran's draft, run `node scripts/import-calendar.mjs --file i-imran demo fixtures/imran-calendar.json`. For an authorized test calendar, `--google INTERVIEW_ID CALENDAR_ID EVENT_ID` reads that single event using a read-only access token. No calendar credentials are needed for fixture replay.
 - **Checks** run with `npm test`, `npm run typecheck`, `npm run eval:offline`, and `npm run build`. The repository also includes a manually triggered GitHub verification workflow. For exact test results, see [TEST_REPORT.md](TEST_REPORT.md).
+- **Scheduling stress test** runs with `node scripts/stress-intake.mjs 120026`. It compares 1,200 seeded scheduling operations against a separate in-memory model and retries every successful creation. Change the integer seed to explore another sequence. See [the pilot checklist](PROGRESS.md#recruiter-pilot) for the tested seeds and package checks.
 
 ## Settings
 
