@@ -9,3 +9,16 @@ The latest check showed Abdul's invitation still pending, no comment on issue #1
 
 ## 07:55 IST release
 PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are closed. The unchanged teammate starter branch was fast-forwarded to the integrated version, then issue #1 was updated with the observed model failure as a benchmark case. The personal inbox and GitHub showed no acknowledgement at the last check.
+
+
+## Team checklist (12 Dec 2026)
+
+- [x] Merge the local Vercel eve MVP in [PR #5](https://github.com/DoonMad/interview-juggle/pull/5) and sync `feature/ai-ml` to `7ecdea8`.
+- [x] Record the release checks in [TEST_REPORT.md](TEST_REPORT.md), including 22 passing application tests, type checking, 14 Eve eval gates, and a production build.
+- [x] Confirm GitHub access, review [issue #1](https://github.com/DoonMad/interview-juggle/issues/1) and the [benchmark contract](INTERFACES.md#abduls-evaluation-contract), and draft commit guidelines for Abdul's workstream.
+- [x] Identify the live-model regression where correctly quoted evidence led to a follow-up for the wrong panelist about an unsupported topic.
+- [ ] Acknowledge issue #1 with availability or a blocker.
+- [ ] Add the first three evidence-labelled examples under `research/feedback/`, then expand to 12 fictional cases and write the role rubric.
+- [ ] Add checks for the wrong-panelist and unsupported-topic regression. Cover negation, cross-round disagreement, blank recommendations, unassessed skills, and a Hinglish reply.
+- [ ] Run `node --test research/feedback/evaluate.test.mjs` and record the baseline score, limitations, and one informative failure.
+- [ ] Open the benchmark PR against `main` and link issue #1.
