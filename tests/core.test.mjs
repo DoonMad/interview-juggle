@@ -136,6 +136,35 @@ test('the scheduled start invalidates a proposal even without a new note', t => 
   assert.equal(store.snapshot().actions[0].status,'stale');
 });
 
+test('scheduled reviews respect rejection across days and a manual retry remains available', t => {
+  let current = DEMO_NOW;
+  const store = fixture(t,{now:() => current});
+  const input = {interviewId:'i-rohit',kind:'clarify-feedback'};
+  const scheduled = {...input,scheduled:true};
+  const original = store.propose(scheduled);
+  const rejected = store.decide({actionId:original.id,approve:false});
+  assert.deepEqual(store.propose(scheduled),rejected);
+  current = '2026-12-10T09:00:00+05:30';
+  assert.deepEqual(store.propose(scheduled),rejected);
+  assert.equal(store.snapshot().actions.length,1);
+  const retry = store.propose(input);
+  assert.notEqual(retry.id,rejected.id);
+  assert.equal(retry.status,'pending');
+  assert.deepEqual(store.propose(scheduled),retry);
+});
+
+test('new evidence reopens a rejected scheduled clarification', t => {
+  const store = fixture(t);
+  const input = {interviewId:'i-rohit',kind:'clarify-feedback',scheduled:true};
+  const original = store.propose(input);
+  store.decide({actionId:original.id,approve:false});
+  store.feedback({interviewId:'i-rohit',panelist:'Arjun Mehta',text:'Explained SQL joins. Concurrency was not assessed.'});
+  const updated = store.propose(input);
+  assert.notEqual(updated.id,original.id);
+  assert.equal(updated.status,'pending');
+  assert.deepEqual(store.propose(input),updated);
+});
+
 test('feedback is attributed and limited to started interviews', t => {
   const store = fixture(t);
   const update = {interviewId:'i-ananya',panelist:'Karan Malhotra',text:'Recommend advancing based on SQL.'};

@@ -132,19 +132,22 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
         return makeBrief(history.map(publicInterview),risks);
       }, false);
     },
-    propose({interviewId, kind} = {}) {
+    propose({interviewId, kind, scheduled = false} = {}) {
+      if (typeof scheduled !== 'boolean') throw failure(400,'invalid_input','Scheduled must be true or false.');
       return transaction(() => {
         const at = clock();
         const item = readInterview(interviewId);
         const candidateDraft = findDraft(item,requiredText(kind,'risk kind',80),at);
         if (!candidateDraft || item.week !== 'current') throw failure(409,'risk_unavailable','This issue no longer needs that action.');
         const {risk, fingerprint} = candidateDraft;
-        const existing = db.prepare("SELECT * FROM actions WHERE interview_id=? AND kind=? AND status IN ('approved','pending') ORDER BY rowid DESC")
+        const existing = db.prepare("SELECT * FROM actions WHERE interview_id=? AND kind=? AND status IN ('approved','pending','rejected') ORDER BY rowid DESC")
           .all(item.id,kind);
         for (const row of existing) {
           const action = unpackAction(row);
           // One simulated delivery per issue and recipient, including retries on later days.
           if (row.status === 'approved' && action.recipient === risk.recipient) return action;
+          // Re-evaluate at the original clock: only a change in source evidence should reopen a scheduled rejection.
+          if (scheduled && row.status === 'rejected' && findDraft(item,kind,action.createdAt)?.fingerprint === row.fingerprint) return action;
           if (row.status === 'pending' && row.fingerprint === fingerprint && stillCurrent(row,at)) return action;
           if (row.status === 'pending') stale(row.id,at);
         }
