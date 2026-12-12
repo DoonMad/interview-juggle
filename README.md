@@ -2,6 +2,8 @@
 
 Priyanka is running 30 interviews this week. A calendar says a panelist is free, a candidate reports a broken link, and two interviewers disagree about Rohit. This local Eve agent gives her the source for each concern, drafts the next message for her review, and preserves the evidence for the hiring manager. All people and records in the demo are fictional.
 
+![Recruiter reviewing the Wednesday risk queue](web/preview.png)
+
 ## Run the recruiter workspace
 
 Use Node 26.x and npm. From the extracted project directory:
@@ -26,13 +28,15 @@ Open **http://127.0.0.1:4173**. The local dashboard and SQLite tracker work with
 - **Recruiter:** “Why is Vikram on the queue?” **Agent:** “Arjun appears free on the calendar. In team chat he said he will be on leave Thursday and Friday. Ask Deepa about coverage before changing the invitation.”
 - **Recruiter:** “Prepare a reply to Imran.” **Agent:** shows Imran as the recipient and a logistical acknowledgement asking about Thursday availability. **Recruiter:** “Record the delivery.” Eve requests approval. The accepted action appears in the local outbox.
 
+To enable **Ask Eve** inside the manager brief, start the dashboard with the process variable `EVE_AGENT_URL` set to the local Eve origin. In PowerShell run `$env:EVE_AGENT_URL="http://127.0.0.1:2000"` before `npm run demo`. The tracker supplies the owner and evidence. Eve proposes a single question. The dashboard labels the tracker fallback if the model supplies an unsuitable answer.
+
 ## Features and commands
 
 - **Tools and shared store** give the agent and web UI the same interview history, source evidence and action state. The feedback specialist can suggest a focused question from attributed notes.
 - **Eve channel and human review** put the exact recipient and message in the approval prompt. The recruiter can also reject a stored draft in the dashboard.
 - **Weekday 09:00 IST schedule** prepares the morning review. In development the scheduler is triggered manually. With Eve running locally on its default port, run `curl -X POST http://127.0.0.1:2000/eve/v1/dev/schedules/morning-review`.
 - **Calendar import** accepts one explicitly matched Google Calendar event and updates SQLite. To rehearse a change after preparing Imran's draft, run `node scripts/import-calendar.mjs --file i-imran demo fixtures/imran-calendar.json`. For an authorized test calendar, `--google INTERVIEW_ID CALENDAR_ID EVENT_ID` reads that single event using a read-only access token. No calendar credentials are needed for fixture replay.
-- **Checks** run with `npm test`, `npm run typecheck`, and `npm run build`. The repository also includes a manually triggered GitHub verification workflow. For exact test results, see [TEST_REPORT.md](TEST_REPORT.md).
+- **Checks** run with `npm test`, `npm run typecheck`, `npm run eval:offline`, and `npm run build`. The repository also includes a manually triggered GitHub verification workflow. For exact test results, see [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Settings
 
