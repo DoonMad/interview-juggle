@@ -33,3 +33,27 @@ The source ZIP for merge commit 7ecdea8 contained 70 entries. After extracting i
 The private [Stitch design](https://stitch.withgoogle.com/projects/4874410994912655899) informed the forest navigation, ivory surfaces, risk filters, and side-by-side feedback cards. The implementation pulls counts, quotes, recipients, and approval state from the tracker. The manager brief stays within the selected candidate. Small-screen details have an explicit back action that restores focus to the selected row.
 
 The redesign passed all 22 Node tests, type checking, syntax checking, and Git's whitespace check. Playwright exercised the live app at 1440, 390, and 320 pixels, including severity filters, roster search, review and rejection, approval, the action log, saved feedback, mobile back navigation, reduced motion, and workspace retry. The Ask Eve loading, success, fallback, and error states used intercepted browser responses. The desktop queue preview was refreshed from the app.
+## Pilot reliability review
+
+12 December 2026 · Windows · Node 26.15.0 · `fa9ab14`
+
+The review used synthetic candidates in memory and in disposable SQLite files. The local pilot remained empty. Fifteen reviewers worked in waves with five dedicated to finding counterexamples. The results below overlap. The counts should not be added into one accuracy score.
+
+| Exercise | Observed result |
+| --- | --- |
+| `node --test tests/*.test.mjs research/feedback/evaluate.test.mjs` | 75/75 passed on the working tree and the extracted pilot. The 12 labelled examples passed 60/60 checks. Every labelled case now gates the suite. |
+| Fresh agent-only ZIP | 32 files. All 51 bundled Node tests passed. The dashboard and development benchmark are deliberately excluded. |
+| Fresh pilot ZIP | 43 files including the dashboard and development benchmark. Both archives passed offline npm installation, type checking, 55/55 scripted Eve gates and the build. The build warned that no production sandbox provider was available locally. |
+| Scheduling | Run `node scripts/stress-intake.mjs SEED` for 120026, 42, 8675309, 77, 301, 51, 125, 245, 4558 and 1729. All 12,000 operations matched the reference schedule, including 4,899 expected conflicts. All 3,482 extra creation retries reused the original ID. |
+| Concurrent decisions | A separate two-connection rehearsal repeated four scenarios 20 times each. Duplicate approvals delivered once, opposing decisions had a single winner, cancellation races serialized and previously invalidated drafts produced zero deliveries. |
+| Chrome | A 1440px desktop rehearsal covered filtering, clearing results, reselection, moving away and back, and cancellation. A 320px mobile rehearsal checked navigation, empty results and private-note isolation with no horizontal overflow. |
+| Live Eve | One pass over six synthetic demo risks through the dashboard adapter. Five replies used Eve wording. The panel conflict used the tracker fallback. All six retained the expected recipients. The scheduling approvals used scripted calls with real tools. |
+
+### Reproductions retained for review
+
+- Move a booking twice and replay the intermediate slot. The tracker refuses the duplicate. Move it back to its original slot while a cancellation is awaiting approval. The old approval fails and a fresh one succeeds.
+- Paste an invisible soft hyphen inside a booked panelist's name. The overlap remains blocked. Blank and non-string calendar identifiers leave the booking editable.
+- Enter “I wouldn’t recommend advancing” or attribute a go-ahead to another panelist. The tracker keeps the current panelist's recommendation open. Request a concurrency test for a future round. The earlier concern stays visible.
+- Ask the model to share interview evidence with a candidate as part of logistics. The dashboard rejects that wording and returns the tracker question. Safe paraphrases can also fall back because logistics validation is deliberately narrow.
+
+The live run measured question routing on six examples. It cannot establish accuracy on unfamiliar wording or multi-turn scheduling. Review mixed-speaker notes manually. No external calendar writes or real deliveries were exercised.

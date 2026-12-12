@@ -1,5 +1,18 @@
 # Progress
 
+## Reliability review · 12 December 2026
+
+Based on merged PRs #10–#12 at `11693a8`. Verification used synthetic records on Windows with Node 26.15.0 at `fa9ab14`.
+
+- [x] Run 15 review assignments in waves, including five focused on breaking scheduling, feedback, deadlines, identity matching and roster selection.
+- [x] Protect against duplicate retries at intermediate times and stale approvals after a move away and back. Verify 12,000 scheduling operations, 3,482 additional retries and 80 approval races.
+- [x] Keep copied invisible formatting from bypassing panelist conflicts. Reject invalid calendar identifiers before attaching an event.
+- [x] Keep the brief and queue in the same priority order. Remove hidden candidate controls after filtering. Verify desktop and 320px mobile in Chrome.
+- [x] Reject unsupported disclosures in logistics questions and keep future plans and other speakers' claims separate from direct feedback. Require all 12 labelled cases to pass.
+- [x] Verify the agent-only and pilot ZIPs independently. Both passed the build, TypeScript and 55 offline Eve checks. The agent passed 51 Node tests. The pilot passed 75 including the feedback benchmark.
+- [x] Rehearse six seeded questions through live Eve. Five model responses passed validation and the panel conflict used the tracker fallback. The full set retained the expected owners.
+- [ ] Rehearse multi-turn scheduling with an unscripted model and synthetic data. Test with recruiters before expanding access. See [verification details](TEST_REPORT.md#pilot-reliability-review).
+
 ## Recruiter pilot
 
 12 December 2026 · `feature/recruiter-intake` from `main` at `db0f377`
