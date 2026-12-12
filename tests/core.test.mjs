@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import test from 'node:test';
+import {DEMO_NOW, openStore} from '../core/store.mjs';
+
+function fixture(t, options) {
+  const store = openStore(options);
+  t.after(() => store.close());
+  return store;
+}
+
+test('the weekly queue shows 30 rounds, six grounded exceptions and the earlier round only in the brief', t => {
+  const store = fixture(t);
+  const {interviews, risks} = store.snapshot();
+  assert.equal(interviews.length, 30);
+  assert.equal(new Set(interviews.map(i => i.role)).size, 4);
+  assert.equal(new Set(interviews.map(i => i.id)).size, 30);
+  assert.deepEqual(risks.map(r => r.kind).sort(), [
+    'clarify-feedback','complete-feedback','follow-up','offer-deadline','panel-conflict','repair-link'
+  ]);
+  for (const risk of risks) assert.ok(risk.evidence.every(e => e.source && e.detail));
+  const brief = store.brief('rohit');
+  assert.deepEqual(brief.interviews.map(i => i.panelists[0]), ['Neha Singh', 'Arjun Mehta']);
+  assert.match(brief.evidence.map(e => e.detail).join(' '), /2\/5/);
+  assert.match(brief.evidence.map(e => e.detail).join(' '), /good guy go ahead/);
+  assert.deepEqual(brief.interviews[0].feedbackAssessment.map(a => a.rating), [2]);
+  assert.equal(store.brief('ananya').interviews[0].feedbackAssessment[0].hasRecommendation, false);
+});
+
+test('reported leave and a relative-day request retain their original source context', t => {
+  const store = fixture(t);
+  const leave = store.brief('vikram').risks[0];
+  assert.ok(leave.evidence.some(e => /Team chat/.test(e.source) && /Thursday/.test(e.detail)));
+  assert.doesNotMatch(JSON.stringify(leave), /approved leave|leave register/i);
+  const imran = store.brief('imran');
+  assert.ok(imran.evidence.some(e => /Sir meeting link not working, kal kar sakte hain kya/.test(e.detail)));
+  const proposal = store.propose({interviewId:'i-imran',kind:'repair-link'});
+  assert.match(proposal.draft,/Thursday/);
+  assert.match(proposal.draft,/10 Dec|Dec 10/);
+  assert.match(proposal.draft,/once the panel is available/);
+});
+
+test('vague and unassessed additions preserve the earlier low-score concern', t => {
+  const store = fixture(t);
+  const input = {interviewId:'i-rohit',panelist:'Arjun Mehta'};
+  for (const text of ['Looks fine.', 'Concurrency was not assessed. Strong SQL. Recommend advancing.']) {
+    store.feedback({...input,text});
+    assert.equal(store.brief('rohit').risks[0].kind,'clarify-feedback');
+  }
+  store.feedback({...input,text:'Explained concurrency with a race condition example. Recommend advancing.'});
+  const brief = store.brief('rohit');
+  assert.equal(brief.risks.length,0);
+  assert.match(brief.summary,/Neha Singh previously recorded/);
+  assert.ok(brief.evidence.some(e => e.detail.includes('2/5')));
+});
+
+test('a vague addition cannot erase a missing recommendation', t => {
+  const store = fixture(t);
+  for (const text of ['Looks okay.', 'I cannot recommend advancing yet.']) {
+    store.feedback({interviewId:'i-ananya',panelist:'Karan Malhotra',text});
+    assert.equal(store.brief('ananya').risks[0].kind,'complete-feedback');
+  }
+});
+
+test('an overdue reminder has one delivery across days, even while feedback remains missing', t => {
+  let current = DEMO_NOW;
+  const store = fixture(t,{now:() => current});
+  const input = {interviewId:'i-sneha',kind:'follow-up'};
+  const draft = store.propose(input);
+  const approved = store.decide({actionId:draft.id,approve:true});
+  current = '2026-12-10T09:00:00+05:30';
+  assert.deepEqual(store.propose(input),approved);
+  assert.equal(store.snapshot().actions.length,1);
+  assert.ok(store.brief('sneha').risks.some(r => r.kind === 'follow-up'));
+});
+
+test('an exact approved draft survives retry and reopen with a single simulated delivery', t => {
+  const dir = mkdtempSync(join(tmpdir(),'recruiter-core-'));
+  const filename = join(dir,'recruiter.sqlite');
+  const a = openStore({filename}), b = openStore({filename});
+  const db = new DatabaseSync(filename);
+  t.after(() => { db.close(); a.close(); b.close(); rmSync(dir, {recursive: true, force: true}); });
+  const input = {interviewId: 'i-imran', kind: 'repair-link'};
+  const action = a.propose(input);
+  assert.deepEqual(action, b.propose(input));
+  assert.equal(action.recipient, 'Imran Shaikh');
+  assert.doesNotMatch(action.draft, /SQL|2\/5|leave|Deepa|rejected|confirmed the slot/i);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM outbox').get().n, 0);
+  const result = a.decide({actionId: action.id, approve: true, draft: 'overridden', recipient: 'other'});
+  assert.equal(result.status,'approved');
+  assert.deepEqual(result,b.decide({actionId: action.id, approve: true}));
+  assert.deepEqual(result,b.propose(input));
+  assert.throws(() => b.decide({actionId: action.id, approve: false}), {code:'already_decided'});
+  const outbox = db.prepare('SELECT recipient,draft FROM outbox').all();
+  assert.equal(outbox.length, 1);
+  assert.equal(outbox[0].recipient, action.recipient);
+  assert.equal(outbox[0].draft, action.draft);
+  const reopened = openStore({filename});
+  try { assert.deepEqual(reopened.snapshot().actions,[result]); } finally { reopened.close(); }
+});
+
+test('pending follow-up becomes stale when the missing panel note arrives', t => {
+  const store = fixture(t);
+  const input = {interviewId:'i-sneha',kind:'follow-up'};
+  const draft = store.propose(input);
+  const update = {interviewId:input.interviewId, panelist:'Farhan Qureshi', text:'Explained rendering trade-offs. Recommend advancing.'};
+  assert.equal(store.feedback(update).feedback.length,1);
+  assert.equal(store.feedback(update).feedback.length,1);
+  assert.throws(() => store.decide({actionId:draft.id,approve:true}), {code:'stale_action'});
+  assert.equal(store.snapshot().actions[0].status,'stale');
+  assert.ok(!store.snapshot().risks.some(r => r.interviewId === input.interviewId));
+  assert.throws(() => store.propose(input), {code:'risk_unavailable'});
+});
+
+test('rejection is bound to a single action and accepts idempotent retries', t => {
+  const store = fixture(t);
+  const a = store.propose({interviewId:'i-rohit',kind:'clarify-feedback'});
+  const b = store.propose({interviewId:'i-ananya',kind:'complete-feedback'});
+  const decision = store.decide({actionId:a.id,approve:false});
+  assert.equal(decision.status,'rejected');
+  assert.deepEqual(store.decide({actionId:a.id,approve:false}),decision);
+  assert.throws(() => store.decide({actionId:a.id,approve:true}),{code:'already_decided'});
+  assert.equal(store.snapshot().actions.find(it => it.id === b.id).status,'pending');
+  assert.throws(() => store.decide({actionId:b.id,approve:'false'}),{code:'invalid_input'});
+});
+
+test('the scheduled start invalidates a proposal even without a new note', t => {
+  let current = DEMO_NOW;
+  const store = fixture(t,{now:() => current});
+  const draft = store.propose({interviewId:'i-imran',kind:'repair-link'});
+  current = '2026-12-09T17:01:00+05:30';
+  assert.throws(() => store.decide({actionId:draft.id,approve:true}),{code:'stale_action'});
+  assert.equal(store.snapshot().actions[0].status,'stale');
+});
+
+test('feedback is attributed and limited to started interviews', t => {
+  const store = fixture(t);
+  const update = {interviewId:'i-ananya',panelist:'Karan Malhotra',text:'Recommend advancing based on SQL.'};
+  assert.throws(() => store.feedback({...update,panelist:'Farhan Qureshi'}),{code:'invalid_panelist'});
+  assert.throws(() => store.feedback({...update,text:' '}),{code:'invalid_input'});
+  assert.throws(() => store.feedback({...update,interviewId:'i-imran',panelist:'Farhan Qureshi'}),{code:'interview_upcoming'});
+  assert.equal(store.feedback(update).feedback.length,2);
+  assert.equal(store.brief('ananya').risks.length,0);
+  assert.throws(() => store.brief('absent'),{code:'candidate_not_found'});
+});
