@@ -132,7 +132,8 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
         return makeBrief(history.map(publicInterview),risks);
       }, false);
     },
-    propose({interviewId, kind, scheduled = false} = {}) {
+    /** @param {{interviewId: string, kind: string, scheduled?: boolean}} input */
+    propose({interviewId, kind, scheduled = false}) {
       if (typeof scheduled !== 'boolean') throw failure(400,'invalid_input','Scheduled must be true or false.');
       return transaction(() => {
         const at = clock();
