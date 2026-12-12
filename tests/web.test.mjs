@@ -73,6 +73,32 @@ async function setup(t, options, storeOptions) {
   return { get, post, origin }
 }
 
+test('a 31st demo interview drives the queue from missing feedback to a resolved recommendation', async t => {
+  const {get, post} = await setup(t)
+  const snapshot = async () => (await get('/api/snapshot')).json()
+  const before = await snapshot()
+  assert.equal(before.interviews.length, 30)
+  const booking = {candidateId:'nila-31', candidate:'Nila Roy', role:'Data Analyst',
+    round:'Case study', panelist:'Anil Nair', startsAt:'2026-12-07T11:00:00+05:30'}
+  const created = await post('/api/interviews', booking)
+  assert.equal(created.status, 200)
+  const {id} = await created.json()
+  async function checkQueue(kinds) {
+    const {interviews, risks} = await snapshot()
+    assert.equal(interviews.length, 31)
+    assert.deepEqual(risks.filter(r => r.interviewId !== id), before.risks)
+    assert.deepEqual(risks.filter(r => r.interviewId === id).map(r => [r.kind, r.owner]),
+      kinds.map(kind => [kind, booking.panelist]))
+  }
+  await checkQueue(['follow-up'])
+  const note = text => post('/api/feedback', {interviewId:id, panelist:booking.panelist, text})
+  assert.equal((await note('Explained SQL joins.')).status, 200)
+  await checkQueue(['complete-feedback'])
+  assert.equal((await note('Recommend advancing.')).status, 200)
+  await checkQueue([])
+  assert.deepEqual((await snapshot()).actions, [])
+})
+
 test('pilot intake is local, validates writes, preserves history and rejects stale changes', async t => {
   const {get,post} = await setup(t, {}, {mode:'pilot',now:'2026-12-09T09:00:00+05:30'})
   const snapshot = async () => (await get('/api/snapshot')).json()
