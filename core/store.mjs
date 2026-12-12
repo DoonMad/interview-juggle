@@ -29,7 +29,8 @@ function publicInterview({signals, ...interview}) {
 }
 function unpackAction(row) {
   if (!row) throw failure(404, 'action_not_found', 'Action not found.');
-  return {...JSON.parse(row.payload), status: row.status, decidedAt: row.decided_at};
+  const {deliveryKey, ...action} = JSON.parse(row.payload);
+  return {...action, status: row.status, decidedAt: row.decided_at};
 }
 
 export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
@@ -145,15 +146,16 @@ export function openStore({filename = ':memory:', now = DEMO_NOW} = {}) {
           .all(item.id,kind);
         for (const row of existing) {
           const action = unpackAction(row);
-          // One simulated delivery per issue and recipient, including retries on later days.
-          if (row.status === 'approved' && action.recipient === risk.recipient) return action;
+          // A changed confirmed calendar slot can require a new link check; unchanged reminders stay capped.
+          if (row.status === 'approved' && action.recipient === risk.recipient &&
+              (JSON.parse(row.payload).deliveryKey ?? null) === risk.deliveryKey) return action;
           // Re-evaluate at the original clock: only a change in source evidence should reopen a scheduled rejection.
           if (scheduled && row.status === 'rejected' && findDraft(item,kind,action.createdAt)?.fingerprint === row.fingerprint) return action;
           if (row.status === 'pending' && row.fingerprint === fingerprint && stillCurrent(row,at)) return action;
           if (row.status === 'pending') stale(row.id,at);
         }
         const action = {id: randomUUID(), interviewId: item.id, candidateId: item.candidateId, kind,
-          title: risk.title, recipient: risk.recipient, draft: risk.draft, createdAt: at};
+          title: risk.title, recipient: risk.recipient, draft: risk.draft, deliveryKey:risk.deliveryKey, createdAt: at};
         db.prepare("INSERT INTO actions(id,interview_id,kind,fingerprint,payload,status) VALUES(?,?,?,?,?,'pending')")
           .run(action.id,item.id,kind,fingerprint,JSON.stringify(action));
         return unpackAction(actionRow(action.id));

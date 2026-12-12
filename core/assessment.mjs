@@ -32,10 +32,10 @@ export function evaluate(interview, history, now) {
   const {id, candidateId, candidate, startsAt, panelists, feedback, signals} = interview;
   const risks = [];
   if (interview.status === 'cancelled') return risks;
-  function risk(kind, severity, title, reason, evidence, nextStep, recipient, draft) {
+  function risk(kind, severity, title, reason, evidence, nextStep, recipient, clarificationQuestion, draft, deliveryKey = null) {
     if (interview.calendar) evidence.push(calendarEvidence(interview));
     risks.push({id: id + ':' + kind, interviewId: id, candidateId, kind, severity, title, reason,
-      evidence, nextStep, recipient, draft});
+      evidence, nextStep, recipient, clarificationQuestion, draft, deliveryKey});
   }
   const promise = signals.promise;
   if (promise && startsAt <= promise.at && Date.parse(now) >= Date.parse(promise.dueAt) && !feedback.some(n => n.panelist === promise.panelist)) {
@@ -44,6 +44,7 @@ export function evaluate(interview, history, now) {
       [source('Panelist message · ' + promise.panelist, '“' + promise.quote + '” · ' + when(promise.at) + ' IST.'),
         source('Feedback register', 'No feedback from ' + promise.panelist + ' for this round.')],
       'Ask for a short observation and a next-step recommendation.',promise.panelist,
+      promise.panelist + ', could you share one observation from ' + candidate + '’s interview and the next step you recommend?',
       'Hi ' + promise.panelist + ', following up on ' + candidate + '’s interview. Could you share a specific example from the round and your recommended next step when you get a chance today? Thanks, Priyanka');
   }
   const avail = signals.availability;
@@ -54,6 +55,7 @@ export function evaluate(interview, history, now) {
         source('Team chat · ' + avail.panelist, avail.quote),
         source('Interview invite',panelists.join(' and ') + ' are assigned.')],
       'Check whether the remaining panelist can cover or suggest an alternate.',panelists.find(p => p !== avail.panelist) || 'Priyanka',
+      'Who can cover ' + candidate + '’s panel on ' + when(startsAt) + ' IST if ' + avail.panelist + ' is unavailable?',
       'Hi ' + (panelists.find(p => p !== avail.panelist) || 'Priyanka') + ', ' + avail.panelist + ' mentioned leave during ' + candidate + '’s panel on ' + when(startsAt) + ' IST. Could you confirm coverage or suggest a replacement before we update the invite? Thanks, Priyanka');
   }
   if (signals.linkIssue) {
@@ -61,12 +63,22 @@ export function evaluate(interview, history, now) {
     const requestedDay = new Intl.DateTimeFormat('en-IN', {weekday:'long',month:'short',day:'numeric',timeZone:TIMEZONE})
       .format(new Date(requestedInstant));
     const askTime = localDate(requestedInstant) >= localDate(now) ? ' on ' + requestedDay : ' this week';
+    const movedToRequestedDay = interview.calendar && localDate(startsAt) === localDate(requestedInstant);
+    const recordedSlot = when(startsAt) + ' IST';
+    const question = movedToRequestedDay
+      ? candidate + ', does ' + recordedSlot + ' work for you, and can you open the meeting link in the updated invite?'
+      : candidate + ', which times' + askTime + ' would work for you in IST?';
     risk('repair-link','high','Broken link and a reschedule request',
-      candidate + ' reported a broken link and asked whether the interview could move to ' + requestedDay + '.',
+      candidate + ' reported a broken link and asked whether the interview could move to ' + requestedDay + '.' +
+        (movedToRequestedDay ? ' The calendar now shows the requested day. Link access still needs confirmation.' : ''),
       [source('Candidate email', '“' + signals.linkIssue.quote + '” · ' + when(signals.linkIssue.at) + ' IST.'),
         source('Interview invite',when(startsAt) + ' IST with ' + panelists.join(', ') + '.')],
-      'Acknowledge the link issue and ask which times' + askTime + ' work before confirming a change.',candidate,
-      'Hi ' + candidate + ', thanks for flagging the broken link. We’ll check it with the panel. Could you share a couple of times' + askTime + ' that work for you, in IST? I’ll confirm the slot and send a working link once the panel is available. Thanks, Priyanka');
+      movedToRequestedDay ? 'Confirm availability for the updated invite and check that the candidate can open its link.' :
+        'Acknowledge the link issue and ask which times' + askTime + ' work before confirming a change.',candidate,question,
+      movedToRequestedDay
+        ? 'Hi ' + candidate + ', the calendar now shows ' + recordedSlot + ' for your interview. Does that time work for you, and can you open the meeting link in the updated invite? Thanks, Priyanka'
+        : 'Hi ' + candidate + ', thanks for flagging the broken link. We’ll check it with the panel. Could you share a couple of times' + askTime + ' that work for you, in IST? I’ll confirm the slot and send a working link once the panel is available. Thanks, Priyanka',
+      movedToRequestedDay ? startsAt : null);
   }
   if (signals.deadline) {
     const roundDay = new Intl.DateTimeFormat('en-IN',{weekday:'long',timeZone:TIMEZONE}).format(new Date(startsAt));
@@ -75,6 +87,7 @@ export function evaluate(interview, history, now) {
       [source('Candidate message','“' + signals.deadline.quote + '”'),
         source('Interview invite', 'HR round at ' + when(startsAt) + ' IST.')],
       'Ask the HR team to review timing and name a decision owner.','HR team',
+      'Who on the HR team can coordinate ' + candidate + '’s next update before the Monday offer deadline?',
       'Hi team, ' + candidate + ' has a Monday response deadline and the HR round is scheduled for ' + roundDay + '. Could you review the timing, reserve a debrief and confirm who can own the next update? Thanks, Priyanka');
   }
   for (const panelist of panelists) {
@@ -95,20 +108,24 @@ export function evaluate(interview, history, now) {
           : 'The notes do not document a specific skill observation.',
         [...(previous ? [noteEvidence(previous)] : []), ...notes.map(noteEvidence)],
         'Ask for a specific example or record which skill still needs assessment.',panelist,
+        previousSkill
+          ? panelist + ', what did you observe about ' + previousSkill + ' in ' + candidate + '’s round, if you assessed it?'
+          : panelist + ', what specific example from ' + candidate + '’s round could you share, or which skill still needs assessment?',
         'Hi ' + panelist + ', thanks for the feedback on ' + candidate + '. Could you share an example from the task, or let us know what still needs assessment' +
         (previous && /concurrency/i.test(previous.text) ? ', and whether you assessed concurrency in this round' : '') + '? This will help us compare the rounds fairly. Thanks, Priyanka');
     } else if (!assessments.some(n => n.hasRecommendation)) {
       risk('complete-feedback','medium','Feedback is missing a recommendation',
         'The notes record skills but leave the next step open.',notes.map(noteEvidence),
         'Ask for an explicit advance, hold, or decline recommendation and its rationale.',panelist,
+        panelist + ', given your observations from ' + candidate + '’s round, which next step do you recommend and why?',
         'Hi ' + panelist + ', thanks for the specific observations on ' + candidate + '. Could you add whether you recommend advancing, holding, or declining, and briefly explain the reason? Thanks, Priyanka');
     }
   }
   return risks;
 }
 
-export function publicRisk({recipient, draft, ...risk}) {
-  return risk;
+export function publicRisk({recipient, draft, deliveryKey, ...risk}) {
+  return {...risk, owner:recipient};
 }
 
 export function makeBrief(history, risks) {

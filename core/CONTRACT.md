@@ -13,11 +13,13 @@ Import `openStore` and `DEMO_NOW` from `./core/store.mjs`. All calls are synchro
 
 Every interview has `id,candidateId,candidate,role,round,startsAt,panelists,status,feedback,week`. Feedback entries have `panelist,text,at`. Six featured candidates use lowercase first-name candidate IDs and `i-<first name>` interview IDs.
 
-Every risk has `id,interviewId,candidateId,kind,severity,title,reason,evidence,nextStep`. Evidence is an array of `{source,detail}`. Severity is `high` or `medium`. Pass the risk's exact `kind` to propose.
+Every risk has `id,interviewId,candidateId,kind,severity,title,reason,evidence,nextStep,owner,clarificationQuestion`. The owner is the intended recipient. The question is a single source-grounded follow-up that can be shown directly to the recruiter. Evidence is an array of `{source,detail}`. Severity is `high` or `medium`. Pass the risk's exact `kind` to propose.
 
 Every action has `id,interviewId,kind,title,recipient,draft,status,createdAt,decidedAt`. Status is `pending`, `approved`, `rejected`, or `stale`. The server controls recipients and draft content. A change to underlying interview evidence invalidates pending approval. Repeat approval of an approved action is idempotent. Domain errors carry numeric `status` and string `code`.
 
 The store caps simulated delivery at one per interview, issue and recipient, including on subsequent days. A recruiter can inspect the unresolved evidence after approving a reminder. Sending the reminder does not resolve the underlying issue.
+
+When an imported invite moves to the day the candidate requested, checking access to that new slot is a distinct action. It needs a fresh approval even if the recruiter previously approved asking for availability.
 
 Pass `scheduled:true` to `propose` for an unattended review. A previous rejection suppresses another scheduled draft for the same evidence across days. A manual request can retry immediately. A change in the underlying records permits a new scheduled draft.
 

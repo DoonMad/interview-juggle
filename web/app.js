@@ -82,13 +82,22 @@ function interviewList() {
     ' interviews</small></div><label class="search">Find an interview<input id="search" type="search" value="' +
     esc(query) + '" placeholder="Candidate, role or round"></label><div id="roster" class="list">' + interviewRows() + '</div></section>'
 }
-function briefBody(b) {
+function clarification(risk) {
+  if (!risk) return '<p>No open tracker risk needs clarification.</p>'
+  return '<section class="eve" aria-label="Risk clarification"><div class="eyebrow">Tracker follow-up</div><h3>' +
+    esc(risk.title) + '</h3><p>Owner · ' + esc(risk.owner) + '</p><p>' + esc(risk.nextStep) +
+    '</p><details><summary>Source evidence (' + risk.evidence.length + ')</summary>' + evidence(risk.evidence) +
+    '</details><p class="tracker-question"><b>Tracker question</b><br>' + esc(risk.clarificationQuestion) +
+    '</p><button type="button" class="secondary" data-ask-eve="' + esc(risk.id) + '"' +
+    (data.eveEnabled ? '' : ' disabled') + '>Ask Eve</button>' + (data.eveEnabled ? '' : '<small>Agent connection is off.</small>') +
+    '<div id="eve-answer" aria-live="polite"></div></section>'
+}
+function briefBody(b, selected) {
   if (!b) return '<p>Loading manager brief…</p>'
-  return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p><section class="eve" aria-label="Ask Eve"><p>Which evidence gaps should the hiring manager clarify?</p><button type="button" class="secondary" data-ask-eve' +
-    (data.eveEnabled ? '' : ' disabled') + '>Ask Eve</button>' +
-    (data.eveEnabled ? '' : '<small>Agent connection is off.</small>') +
-    '<div id="eve-answer" aria-live="polite"></div></section><h3>Next steps</h3>' +
-    (b.nextSteps.length ? '<ul class="steps">' + b.nextSteps.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' : '<p>No outstanding steps.</p>') +
+  const risk = b.risks.find(r => r.id === selected?.id) ?? b.risks[0]
+  return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p>' + clarification(risk) +
+    (b.risks.length > 1 ? '<h3>Other next steps</h3><ul class="steps">' + b.risks.filter(r => r.id !== risk.id)
+      .map(r => '<li>' + esc(r.nextStep) + '</li>').join('') + '</ul>' : '') +
     '<h3>Interview history</h3><ul class="history">' + b.interviews.map(i =>
       '<li><strong>' + esc(i.round) + '</strong><small>' + esc(day(i.startsAt) + ' · ' + i.status + ' · ' + i.panelists.join(', ')) +
       '</small>' + i.feedback.map(f => '<blockquote><b>' + esc(f.panelist) + '</b> ' + esc(f.text) + '</blockquote>').join('') +
@@ -118,7 +127,7 @@ function inspector() {
     '</small></div></header><div class="tabs" aria-label="Interview views">' +
     (r ? '<button data-tab="signal" aria-pressed="' + (detailTab === 'signal') + '">Signal detail</button>' : '') +
     '<button data-tab="brief" aria-pressed="' + (detailTab === 'brief') + '">Manager brief</button></div><div class="panel-body">' +
-    (r && detailTab === 'signal' ? signalBody(r) : briefBody(brief)) + noteForm(i) + '</div></section>'
+    (r && detailTab === 'signal' ? signalBody(r) : briefBody(brief, r)) + noteForm(i) + '</div></section>'
 }
 function actionLog() {
   if (!data.actions.length) return '<section class="panel empty"><h2>No actions yet</h2><p>Open a queue signal and prepare a draft to start a review.</p></section>'
@@ -154,14 +163,16 @@ async function handleClick(e) {
   if (!b || busy) return
   if (b.hasAttribute('data-close')) { review.close(); return }
   if (b.hasAttribute('data-ask-eve')) {
-    const turn = { candidateId: brief.candidateId }
+    const turn = { candidateId: brief.candidateId, riskId: b.dataset.askEve }
     eveTurn = turn
     const answer = document.querySelector('#eve-answer')
     b.disabled = true
     answer.textContent = 'Eve is reviewing the recorded evidence…'
     try {
       const result = await api('/api/ask-eve', turn)
-      if (eveTurn === turn) answer.textContent = result.answer
+      if (eveTurn === turn) answer.textContent = result.source === 'eve'
+        ? 'Eve’s question for ' + result.owner + '\n' + result.answer
+        : 'Tracker fallback · Eve’s wording did not match the recorded risk. Use the tracker question above.'
     } catch (err) {
       if (eveTurn === turn) answer.textContent = err.message
     } finally { b.disabled = false }

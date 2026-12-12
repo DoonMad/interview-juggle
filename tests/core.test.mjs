@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mkdtempSync, rmSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
@@ -41,6 +41,27 @@ test('reported leave and a relative-day request retain their original source con
   assert.match(proposal.draft,/Thursday/);
   assert.match(proposal.draft,/10 Dec|Dec 10/);
   assert.match(proposal.draft,/once the panel is available/);
+});
+
+test('every risk identifies its recipient and a candidate-specific grounded question', t => {
+  const store = fixture(t);
+  const expected = {
+    rohit:['Arjun Mehta',/concurrency.*if you assessed it/i],
+    sneha:['Farhan Qureshi',/one observation.*next step/i],
+    vikram:['Deepa Iyer',/cover.*panel.*if Arjun Mehta is unavailable/i],
+    ananya:['Karan Malhotra',/which next step do you recommend and why/i],
+    imran:['Imran Shaikh',/which times.*Thursday.*IST/i],
+    pooja:['HR team',/next update before the Monday offer deadline/i]
+  };
+  for (const r of store.snapshot().risks) {
+    const [owner, context] = expected[r.candidateId];
+    assert.equal(r.owner,owner);
+    assert.match(r.clarificationQuestion,/^[^?]+\?$/);
+    assert.match(r.clarificationQuestion,context);
+    assert.ok(r.clarificationQuestion.includes(store.brief(r.candidateId).candidate));
+    assert.equal(store.propose({interviewId:r.interviewId,kind:r.kind}).recipient,r.owner);
+    if (r.candidateId === 'imran') assert.doesNotMatch(r.clarificationQuestion,/SQL|feedback|leave|score|hire|panelist/i);
+  }
 });
 
 test('vague and unassessed additions preserve the earlier low-score concern', t => {
@@ -211,4 +232,24 @@ test('cancelled rounds stay visible but cannot be nudged or accept late feedback
   assert.throws(() => store.feedback({interviewId:request.interviewId,panelist:'Farhan Qureshi',text:'Seen.'}),{code:'interview_cancelled'});
   store.syncCalendar({...calendar,status:'scheduled',updatedAt:'2026-12-09T09:00:00+05:30',startsAt:'2026-12-11T09:00:00+05:30'});
   assert.equal(store.brief('sneha').risks.length,0);
+});
+
+test('Imran’s imported invite prompts a new availability and link check for the recorded slot', t => {
+  const store = fixture(t);
+  const event = JSON.parse(readFileSync(new URL('../fixtures/imran-calendar.json',import.meta.url),'utf8'));
+  const request = {interviewId:'i-imran',kind:'repair-link'};
+  const first = store.propose(request);
+  store.decide({actionId:first.id,approve:true});
+  store.syncCalendar({interviewId:request.interviewId,eventId:event.id,startsAt:event.start.dateTime,status:'scheduled',updatedAt:event.updated});
+  const updated = store.propose(request);
+  assert.notEqual(updated.id,first.id);
+  assert.equal(updated.status,'pending');
+  assert.match(updated.draft,/10 Dec.*3:00 pm IST/i);
+  assert.match(updated.draft,/does that time work.*can you open the meeting link/i);
+  assert.doesNotMatch(updated.draft,/share a couple of times|link is working/i);
+  const brief = store.brief('imran');
+  assert.ok(brief.evidence.some(e => e.detail.includes('Sir meeting link not working')));
+  assert.match(brief.risks[0].clarificationQuestion,/3:00 pm IST.*can you open/i);
+  const delivered = store.decide({actionId:updated.id,approve:true});
+  assert.deepEqual(store.propose(request),delivered);
 });

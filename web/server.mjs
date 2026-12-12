@@ -17,7 +17,7 @@ const mutations = {
 }
 const badRequest = (message, status = 400) => Object.assign(new Error(message), { status })
 
-async function readInput(req, keys) {
+async function readInput(req, keys, optional = []) {
   if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw badRequest('Use application/json.', 415)
   }
@@ -35,8 +35,8 @@ async function readInput(req, keys) {
   try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')) }
   catch { throw badRequest('Expected a JSON object.') }
   if (!input || Array.isArray(input) || typeof input !== 'object' ||
-      Object.keys(input).some(key => !keys.includes(key))) throw badRequest('Unexpected request fields.')
-  for (const key of keys) {
+      Object.keys(input).some(key => !keys.includes(key) && !optional.includes(key))) throw badRequest('Unexpected request fields.')
+  for (const key of [...keys, ...optional.filter(key => Object.hasOwn(input, key))]) {
     const value = input[key]
     if (key === 'approve' ? typeof value !== 'boolean' :
         typeof value !== 'string' || !value.trim() || value.length > (key === 'text' ? 4000 : 200)) {
@@ -73,11 +73,16 @@ export function createRecruiterServer(store, { eve = null } = {}) {
         if (req.method !== 'POST') throw badRequest('Use POST.', 405)
         if (req.headers.origin !== origin) throw badRequest('Open the local recruiter workspace to make changes.', 403)
         if (path === '/api/ask-eve') {
-          const { candidateId } = await readInput(req, ['candidateId'])
+          const { candidateId, riskId } = await readInput(req, ['candidateId'], ['riskId'])
           if (!/^[a-z0-9-]{1,100}$/.test(candidateId)) throw badRequest('Invalid candidate ID.')
           if (!eve) throw badRequest('The Eve connection is off.', 503)
-          store.brief(candidateId)
-          return json(200, await askForEvidenceGaps(eve, candidateId))
+          const brief = store.brief(candidateId)
+          const risk = riskId ? brief.risks.find(r => r.id === riskId) : brief.risks[0]
+          if (!risk) throw badRequest('This interview has no matching open risk. Reopen its manager brief.', 409)
+          const result = await askForEvidenceGaps(eve, risk)
+          const current = store.brief(candidateId).risks.find(r => r.id === risk.id)
+          if (JSON.stringify(current) !== JSON.stringify(risk)) throw badRequest('The tracker changed. Reopen the manager brief.', 409)
+          return json(200, result)
         }
         const [method, keys] = mutations[path]
         return json(200, store[method](await readInput(req, keys)))
