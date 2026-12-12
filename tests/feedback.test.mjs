@@ -12,7 +12,10 @@ test('conditions, withheld recommendations and questions keep the next step open
   for (const text of [
     'We could advance to the final round if a second reviewer confirms the result.',
     'Not ready to recommend advancing.',
-    'Should we go ahead?'
+    'Should we go ahead?',
+    'We should not reject.',
+    "I wouldn’t reject based on this.",
+    'Do not hold.'
   ]) {
     store.feedback({interviewId: 'i-ananya', panelist: 'Karan Malhotra', text});
     assert.equal(store.brief('ananya').risks[0]?.kind, 'complete-feedback', text);
@@ -41,6 +44,8 @@ test('only an explicit go-ahead conflicts with an earlier low score on a differe
 
 test('an agenda count cannot stand in for a rating or mask a later score', () => {
   assert.equal(assess('Covered 4/5 agenda items.').rating, null);
+  assert.equal(assess('Covered 4/5 of the agenda items.').rating, null);
+  assert.equal(assess('Answered 2/5 of the questions. Score: 4/5.').rating, 4);
   assert.equal(assess('Covered 4/5 agenda items. Rating: 2/5.').rating, 2);
   assert.equal(assess('Strong SQL, weak stats, 3/5.').rating, 3);
 });

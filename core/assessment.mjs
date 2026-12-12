@@ -7,7 +7,7 @@ const source = (source, detail) => ({source, detail});
 const noteEvidence = note => source('Panel feedback · ' + note.panelist, '“' + note.text + '” · ' + when(note.at) + ' IST');
 const calendarEvidence = item => source('Calendar import · ' + item.calendar.eventId,
   'Calendar marked the interview ' + item.status + ' for ' + when(item.startsAt) + ' IST. Source updated ' + when(item.calendar.updatedAt) + ' IST.');
-const rating = text => text.match(/\b([1-5])\s*\/\s*5\b(?!\s+(?:agenda|items?|questions?|tasks?|topics?|rounds?)\b)/i)?.[1];
+const rating = text => text.match(/\b([1-5])\s*\/\s*5\b(?!\s+(?:of\s+)?(?:the\s+)?(?:agenda|items?|questions?|tasks?|topics?|rounds?)\b)/i)?.[1];
 const withheld = /\b(?:no recommendation|not (?:yet |ready to |able to )?recommend\w*|cannot recommend|can['’]t recommend|yet to recommend|recommendation pending)\b/i;
 const tentative = /\b(?:if|unless|provided that|subject to|contingent on|maybe|perhaps|(?:could|might|may|would)\s+(?:we |I |still )?(?:recommend|go ahead|advance|move forward|proceed|hire|decline|hold|reject))\b/i;
 const decline = /\b(?:no hire|(?:do not|don['’]t) (?:hire|advance|proceed|go ahead|move forward)|reject(?:ed)?|recommend(?:ation)?\s*[:–-]?\s*(?:declin(?:e|ing)|no))\b|^\s*decline\s*$/i;
@@ -18,6 +18,8 @@ const advance = /\b(?:go ahead|advance to|move forward|proceed to|strong hire|re
 function recommendation(text) {
   for (const sentence of text.match(/[^.;!?\n]+\??/g) ?? []) {
     if (sentence.endsWith('?') || withheld.test(sentence) || tentative.test(sentence)) continue;
+    // Opposing rejection or a hold does not specify the desired next step.
+    if (/\b(?:not|never|no|\w+n['’]t)\s+(?:be\s+)?(?:reject\w*|declin\w*|hold\w*)\b/i.test(sentence)) continue;
     if (decline.test(sentence)) return 'decline';
     if (hold.test(sentence)) return 'hold';
     if (advance.test(sentence) && !/\b(?:not|never|cannot|can['’]t) (?:go ahead|advance|proceed|move forward|hire)\b/i.test(sentence)) return 'advance';
