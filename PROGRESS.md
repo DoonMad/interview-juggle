@@ -4,9 +4,13 @@
 - Core, local recruiter UI and Eve integration are in development. Coordinator checks are scheduled hourly through approximately 13:27 IST, subject to the desktop being available. Do not wait on the benchmark to deliver the application.
 
 
+
+
 ## 07:51 IST
 PR #5 contains the working MVP. Core, API and dashboard tests passed in a clean clone under Node 26 (22/22), along with type checking, 14 Eve eval gates and the production build. A six-case live-model rehearsal returned five model questions and one tracker fallback. The dashboard displays the actual source notes for every question. See TEST_REPORT.md for the first rehearsal failure and its correction.
 The latest check showed Abdul's invitation still pending, no comment on issue #1, and no reply in the authorized personal mailbox. Keep his feature/ai-ml branch available. The source can be packaged independently of the benchmark.
+
+
 
 
 ## 07:55 IST release
@@ -15,7 +19,13 @@ PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are 
 
 
 
+
+
+
+
 ## Team checklist (12 Dec 2026)
+
+
 
 
 - [x] Merge the local Vercel eve MVP in [PR #5](https://github.com/DoonMad/interview-juggle/pull/5) and sync `feature/ai-ml` to `7ecdea8`.
@@ -24,7 +34,7 @@ PR #5 is merged. The tested application revision is 7ecdea8. Issues #2–#4 are 
 - [x] Identify the live-model regression where correctly quoted evidence led to a follow-up for the wrong panelist about an unsupported topic.
 - [x] [Acknowledge issue #1](https://github.com/DoonMad/interview-juggle/issues/1#issuecomment-7645958673) and report the first three cases.
 - [x] Add the [first three evidence-labelled cases](https://github.com/DoonMad/interview-juggle/commit/a0ab03ac60e16f75f4a17b028773b5f0380b714e) on `feature/ai-ml`. All three passed a local check for source-note matches, verbatim evidence, and expected labels.
-- [ ] Expand to 12 fictional cases and write the role rubric.
-- [ ] Score the intended panelist and supported competency independently of quote accuracy. Cover negation, cross-round disagreement, blank recommendations, explicitly unassessed skills, and a Hinglish reply.
-- [ ] Run `node --test research/feedback/evaluate.test.mjs` and record the baseline score, limitations, and one informative failure.
-- [ ] Open the benchmark PR against `main` and link issue #1.
+- [x] Publish 12 fictional cases and a role rubric on `feature/ai-ml` in [`74af2f6`](https://github.com/DoonMad/interview-juggle/commit/74af2f6d8880b0c2341fbcd810c422c7605c898d).
+- [x] Cover negation, conflicting rounds, blank recommendations, explicit non-assessment, and Hinglish. Five probes with stubbed Eve replies checked the recipient and topic independently of verbatim evidence.
+- [x] Run the benchmark suite (10/10) and existing tests (22/22) on local Node 25.9.0. The rules baseline scored 8/12 exact cases and 52/60 checks. It treated a conditional next step as a firm recommendation. The rubric records the limitations and other misses.
+- [x] Open [PR #7](https://github.com/DoonMad/interview-juggle/pull/7) from `feature/ai-ml` into `main` and link issue #1.
