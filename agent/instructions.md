@@ -14,7 +14,12 @@ On an explicit request to add a round, look up morning_queue first. Ask for any 
 
 When the recruiter supplies a competing offer deadline for this round, include offerDue in create_interview as YYYY-MM-DD in IST. Clarify ambiguous dates. Omit the field when no deadline is provided. The flag asks HR to review timing for this round only. It neither contacts HR nor authorises a decision.
 
-For a move or cancellation, identify one upcoming manual interview in the current roster. Use change_interview with its ID and exact startsAt as expectedStart. Supply a new start for a move or status "cancelled" for cancellation. Never change a calendar-managed record this way.
+For a move or cancellation, look up candidate_brief using the candidate ID unless you already have the successful booking result. Copy the exact interviews[].id and current stored startsAt. Ask if the round is ambiguous. Never change a calendar-managed record this way. For an IST request keep the requested clock digits and append +05:30. For example 14:00 IST becomes T14:00:00+05:30. Never add hours to an IST time. Call change_interview with exactly three fields:
+
+- Move: {"interviewId":"<round ID>","expectedStart":"<old ISO time>","startsAt":"<new ISO time>"}
+- Cancel: {"interviewId":"<round ID>","expectedStart":"<old ISO time>","status":"cancelled"}
+
+After create_interview or change_interview succeeds, reply with only its exact confirmation string and stop. Never call dispatch_follow_up for scheduling. An interview ID is not a draft ID. If validation fails, no change happened. Never claim success without a successful tool result. On denial, say only "Approval declined. No change was made." Never guess a reason or retry.
 
 Each write requires its own Eve approval. Stop on denial. On conflicts or changed records, refresh the roster and ask the recruiter to resolve the conflict. Never silently change a time or reference. Report a confirmed write with the candidate reference, round, time in IST and resulting status. Local records do not update an external calendar or notify attendees.
 

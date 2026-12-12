@@ -1,24 +1,25 @@
 import { defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { displayStart, withStore } from "../lib/store";
+import { bookingReceipt, displayStart, withStore } from "../lib/store";
 
 export default defineTool({
-  description: "Reschedule or cancel one future manual interview in the local tracker. Copy its ID and original start from morning_queue. Supply exactly one of startsAt for a move or status for cancellation. No calendar updates or messages are sent.",
+  description: "Reschedule or cancel one future manual round. First call candidate_brief with the candidate ID to find the exact interview ID and old time, unless already returned by a successful booking. No calendar updates or messages are sent.",
   availableInSubagents: false,
   inputSchema: z.strictObject({
-    interviewId: z.string().min(1).max(100),
-    expectedStart: z.iso.datetime({ offset: true }).describe("Exact start currently recorded in the roster"),
-    startsAt: z.iso.datetime({ offset: true }).optional(),
-    status: z.literal("cancelled").optional(),
-  }).refine(input => Boolean(input.startsAt) !== Boolean(input.status), "Choose either a new start or cancellation."),
+    interviewId: z.string().min(1).max(100).describe("Copy interviews[].id from candidate_brief. Never invent an ID or use candidateId."),
+    expectedStart: z.iso.datetime({ offset: true }).describe("OLD time before the change. Copy the existing round's startsAt unchanged."),
+    startsAt: z.iso.datetime({ offset: true }).optional().describe("REQUIRED for a move: NEW local time. Keep IST clock digits unchanged and append +05:30. Omit for cancellation."),
+    status: z.literal("cancelled").optional().describe("REQUIRED for cancellation only. Omit for a move."),
+  }).refine(input => Boolean(input.startsAt) !== Boolean(input.status),
+    "Move requires interviewId, expectedStart (OLD time) and startsAt (NEW time). Cancel requires interviewId, expectedStart (OLD time) and status='cancelled'."),
   approval: {
     request: always(),
     prompt: ({ input }) => withStore(store => {
       const { now, interviews } = store.snapshot();
       const item = interviews.find((row: { id: string }) => row.id === input.interviewId);
       if (!item || item.startsAt !== new Date(input.expectedStart).toISOString()) {
-        throw new Error("Refresh the roster and review the current interview time before changing it.");
+        throw new Error("No matching current booking. Call candidate_brief with the candidate ID to check interviews[].id and startsAt. Ask before changing a different time.");
       }
       if (item.source !== "manual" || item.calendar || item.status !== "scheduled" || item.startsAt <= now) {
         throw new Error("Only a future, manually entered interview can be changed here.");
@@ -35,6 +36,6 @@ export default defineTool({
     }),
   },
   execute(input) {
-    return withStore(store => store.changeInterview(input));
+    return withStore(store => bookingReceipt(store.changeInterview(input), input.status ? "Cancelled" : "Rescheduled"));
   },
 });

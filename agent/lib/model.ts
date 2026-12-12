@@ -10,5 +10,5 @@ const local = createOpenAICompatible({
 
 export const modelSettings = {
   model: useLocal ? local("qwen3-4b") : chatgpt(),
-  ...(useLocal && { modelContextWindowTokens: 32768 }),
+  ...(useLocal && { modelContextWindowTokens: 16384 }),
 };

@@ -1,7 +1,7 @@
 import { defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { displayStart, withStore } from "../lib/store";
+import { bookingReceipt, displayStart, withStore } from "../lib/store";
 
 const label = z.string().min(1).max(100).refine(value =>
   !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value) && /[\p{L}\p{N}]/u.test(value),
@@ -17,7 +17,8 @@ export default defineTool({
     round: label,
     panelist: label,
     startsAt: z.iso.datetime({ offset: true }).describe("ISO date and time with an explicit offset, e.g. 2026-12-10T15:00:00+05:30"),
-    offerDue: z.iso.date().optional().describe("Competing offer deadline for this round, supplied by the recruiter as YYYY-MM-DD in IST. Omit if unknown."),
+    offerDue: z.union([z.iso.date(), z.literal("")]).optional()
+      .describe("Leave empty unless the recruiter explicitly gives a competing job offer deadline. Never infer it from the interview date."),
   }),
   approval: {
     request: always(),
@@ -32,6 +33,7 @@ export default defineTool({
     ].join("\n"),
   },
   execute(input) {
-    return withStore(store => store.createInterview(input));
+    const booking = { ...input, offerDue: input.offerDue || undefined };
+    return withStore(store => bookingReceipt(store.createInterview(booking), "Recorded"));
   },
 });
