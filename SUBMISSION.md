@@ -1,0 +1,32 @@
+# The Interview Juggle
+
+Priyanka has 30 interviews across four roles. Which ones need her attention before lunch? This Vercel Eve agent reads a fictional week in Pune, flags six exceptions and prepares polite follow-ups. Each risk has a source, an owner and a next step. The clock starts on Wednesday 9 December 2026 at 09:00 IST.
+
+## Run locally
+
+Use Node.js 26.x and npm. Open the extracted `interview-juggle` folder in a terminal.
+
+```sh
+npm ci
+npm test
+npm run eval:offline
+npm run dev
+```
+
+The tests need no model account. The offline Eve evaluation uses scripted model calls with real tools, a temporary database and approval prompts. For interactive chat, use `/login` in Eve with a compatible ChatGPT account. Try “What needs my attention today?” The default run needs no environment variables. Optional `RECRUITER_DB` selects a different SQLite file for a fresh rehearsal. `RECRUITER_LOCAL_MODEL` selects a separately hosted local Qwen server when enabled. No weights or credentials are included.
+
+## Why these Eve features
+
+- [Instructions](agent/instructions.md) set privacy and approval rules. [Five tools](agent/tools) look up the roster and briefs, prepare a draft, record its simulated delivery or append a panel note. SQLite tracks evidence changes and prevents duplicate deliveries.
+- The [feedback skill](agent/skills/review-panel-feedback/SKILL.md) separates what someone observed from what they recommended. The feedback reviewer can check a disagreement without deciding whom to hire. Keyword flags are hints and can miss unfamiliar wording.
+- The Eve channel asks before recording a note or delivery. The weekday 09:00 IST schedule prepares drafts only. Development schedules are triggered manually. No external messages are sent or calendar slots changed.
+
+## Example conversations
+
+**Priyanka** — “Can we move Rohit forward?”
+
+**Agent** — “Neha Singh recorded ‘Struggled with concurrency, 2/5.’ in the technical screen. Arjun Mehta wrote ‘good guy go ahead’ in the next round. His note leaves concurrency open. I’d ask Arjun what he observed about concurrency, if he assessed it. The hiring decision stays with the panel.”
+
+**Priyanka** — “Imran asked about tomorrow. Has his interview moved?”
+
+**Agent** — “His Wednesday email reports a broken link and asks about Thursday. The invite still shows Wednesday at 5 pm IST. I can prepare a reply asking which Thursday times work. Nothing has been sent.”
