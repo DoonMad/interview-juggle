@@ -1,8 +1,8 @@
 import { createServer } from 'node:http'
-import { mkdirSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { openStore } from '../core/store.mjs'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { openRecruiterStore } from '../core/store.mjs'
 import { askForEvidenceGaps, openEveClient } from './eve.mjs'
 
 const files = new Map([
@@ -11,6 +11,9 @@ const files = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
 ])
 const mutations = {
+  '/api/interviews': ['createInterview', ['candidateId', 'candidate', 'role', 'round', 'panelist', 'startsAt'], ['offerDue']],
+  '/api/recruiter-note': ['addRecruiterNote', ['interviewId', 'text']],
+  '/api/change-interview': ['changeInterview', ['interviewId', 'expectedStart'], ['startsAt', 'status']],
   '/api/propose': ['propose', ['interviewId', 'kind']],
   '/api/decide': ['decide', ['actionId', 'approve']],
   '/api/feedback': ['feedback', ['interviewId', 'panelist', 'text']],
@@ -60,6 +63,10 @@ export function createRecruiterServer(store, { eve = null } = {}) {
       if (host !== '127.0.0.1:' + req.socket.localPort) throw badRequest('Use the local workspace address.', 403)
       const origin = 'http://' + host
       const path = new URL(req.url, origin).pathname
+      if (req.method === 'GET' && path === '/favicon.ico') {
+        res.writeHead(204)
+        return res.end()
+      }
       if (req.method === 'GET' && files.has(path)) {
         const [file, type] = files.get(path)
         const contents = readFileSync(new URL(file, import.meta.url))
@@ -68,7 +75,9 @@ export function createRecruiterServer(store, { eve = null } = {}) {
       }
       if (req.method === 'GET' && path === '/api/snapshot') return json(200, { ...store.snapshot(), eveEnabled: !!eve })
       const brief = /^\/api\/brief\/([\w-]{1,100})$/.exec(path)
-      if (req.method === 'GET' && brief) return json(200, store.brief(brief[1]))
+      if (req.method === 'GET' && brief) {
+        return json(200, {...store.brief(brief[1]), recruiterNotes:store.recruiterNotes(brief[1])})
+      }
       if (Object.hasOwn(mutations, path) || path === '/api/ask-eve') {
         if (req.method !== 'POST') throw badRequest('Use POST.', 405)
         if (req.headers.origin !== origin) throw badRequest('Open the local recruiter workspace to make changes.', 403)
@@ -84,8 +93,8 @@ export function createRecruiterServer(store, { eve = null } = {}) {
           if (JSON.stringify(current) !== JSON.stringify(risk)) throw badRequest('The tracker changed. Reopen the manager brief.', 409)
           return json(200, result)
         }
-        const [method, keys] = mutations[path]
-        return json(200, store[method](await readInput(req, keys)))
+        const [method, keys, optional] = mutations[path]
+        return json(200, store[method](await readInput(req, keys, optional)))
       }
       throw badRequest('Page not found.', 404)
     } catch (err) {
@@ -97,10 +106,9 @@ export function createRecruiterServer(store, { eve = null } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  if (process.argv.includes('--pilot')) process.env.RECRUITER_MODE = 'pilot'
   const eve = await openEveClient(process.env.EVE_AGENT_URL)
-  const filename = process.env.RECRUITER_DB || fileURLToPath(new URL('../.local/recruiter.sqlite', import.meta.url))
-  if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), { recursive: true })
-  const store = openStore({ filename })
+  const store = openRecruiterStore()
   const server = createRecruiterServer(store, { eve })
   server.on('close', () => store.close())
   server.on('error', err => { console.error(err.message); store.close(); process.exitCode = 1 })

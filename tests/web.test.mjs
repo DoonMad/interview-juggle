@@ -1,13 +1,63 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { get as httpGet } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { openStore } from '../core/store.mjs'
 import { createRecruiterServer } from '../web/server.mjs'
 import { openEveClient } from '../web/eve.mjs'
 
-async function setup(t, options) {
-  const store = openStore()
+test('the pilot command persists a round across restarts and leaves the demo untouched', {timeout: 20000}, async t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'recruiter-launch-'))
+  t.after(() => rmSync(cwd, {recursive:true, force:true, maxRetries:3}))
+  const entry = fileURLToPath(new URL('../web/server.mjs', import.meta.url))
+  async function run(args, check) {
+    const server = spawn(process.execPath, [entry, ...args], {
+      cwd, windowsHide:true, timeout:10000,
+      env:{...process.env, PORT:'0', RECRUITER_MODE:'', RECRUITER_DB:'', EVE_AGENT_URL:''}
+    })
+    const closed = once(server, 'close')
+    try {
+      const line = await Promise.race([once(server.stdout, 'data'), closed])
+      const origin = String(line[0]).match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+      assert.ok(origin, 'server did not announce a loopback address')
+      const snapshot = await (await fetch(origin + '/api/snapshot')).json()
+      await check(snapshot, origin)
+    } finally {
+      server.kill()
+      await closed
+    }
+  }
+  let id
+  await run(['--pilot'], async (snapshot, origin) => {
+    assert.equal(snapshot.mode, 'pilot')
+    assert.deepEqual(snapshot.interviews, [])
+    const response = await fetch(origin + '/api/interviews', {
+      method:'POST', headers:{origin, 'content-type':'application/json'},
+      body: JSON.stringify({candidateId:'trial-1',candidate:'Nila Roy',role:'Analyst',
+        round:'Case study',panelist:'Anil Nair',startsAt:new Date(Date.now()-172800000).toISOString()})
+    })
+    assert.equal(response.status, 200)
+    id = (await response.json()).id
+    assert.ok(id)
+  })
+  await run([], snapshot => {
+    assert.equal(snapshot.mode, 'demo')
+    assert.equal(snapshot.interviews.length, 30)
+    assert.ok(!snapshot.interviews.some(i => i.id === id))
+  })
+  await run(['--pilot'], snapshot => {
+    assert.deepEqual(snapshot.interviews.map(i => i.id), [id])
+    assert.deepEqual(snapshot.risks.map(r => [r.interviewId, r.owner]), [[id,'Anil Nair']])
+  })
+})
+
+async function setup(t, options, storeOptions) {
+  const store = openStore(storeOptions)
   const server = createRecruiterServer(store, options).listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
@@ -22,6 +72,63 @@ async function setup(t, options) {
   })
   return { get, post, origin }
 }
+
+test('pilot intake is local, validates writes, preserves history and rejects stale changes', async t => {
+  const {get,post} = await setup(t, {}, {mode:'pilot',now:'2026-12-09T09:00:00+05:30'})
+  const snapshot = async () => (await get('/api/snapshot')).json()
+  const booking = {candidateId:'app-11',candidate:'Asha Rao',role:'Engineer',round:'Technical',
+    panelist:'J. Shah',startsAt:'2026-12-11T09:00:00+05:30'}
+  const create = '/api/interviews'
+  const change = '/api/change-interview'
+  assert.equal((await snapshot()).mode, 'pilot')
+  assert.equal((await post(create,booking,{origin:'https://example.org'})).status,403)
+  assert.equal((await post(create,{...booking,feedback:[]})).status,400)
+  assert.equal((await post(create,{...booking,startsAt:'2026-12-11T09:00'})).status,400)
+  assert.deepEqual((await snapshot()).interviews,[])
+  const created = await (await post(create,booking)).json()
+  assert.ok(created.id)
+  assert.equal((await (await post(create,booking)).json()).id,created.id)
+  assert.equal((await post(create,{...booking,candidateId:'app-12',candidate:'B. Singh'})).status,409)
+  const edit = {interviewId:created.id,expectedStart:created.startsAt}
+  assert.equal((await post(change,edit)).status,400)
+  assert.equal((await post(change,{...edit,status:'cancelled',candidate:'Other'})).status,400)
+  const moved = await (await post(change,{...edit,startsAt:'2026-12-11T12:00:00+05:30'})).json()
+  assert.equal(moved.startsAt,'2026-12-11T06:30:00.000Z')
+  assert.equal((await post(change,{...edit,status:'cancelled'})).status,409)
+  assert.equal((await post(change,{...edit,expectedStart:moved.startsAt,status:'cancelled'})).status,200)
+  const past = await (await post(create,{...booking,round:'Screen',startsAt:'2026-12-07T12:00Z'})).json()
+  assert.equal((await snapshot()).risks[0].kind,'follow-up')
+  assert.equal((await post('/api/feedback',{interviewId:past.id,panelist:booking.panelist,text:'Strong SQL.'})).status,200)
+  const brief = await (await get('/api/brief/app-11')).json()
+  assert.deepEqual(brief.interviews.map(i=>i.status),['completed','cancelled'])
+  assert.deepEqual(brief.risks.map(r=>r.kind),['complete-feedback'])
+  assert.deepEqual((await snapshot()).actions,[])
+})
+
+test('recruiter notes stay out of Eve prompts, panel feedback and the action log', async t => {
+  let prompt
+  const eve = { sessions: { async create({message}) {
+    prompt = message
+    return { session: {async end() {}}, delivery: {async result() {
+      return {status:'completed',reply:'What did you observe about concurrency?'}
+    }} }
+  }} }
+  const { get, post } = await setup(t,{eve})
+  const note = {interviewId:'i-rohit',text:'PRIVATE-33 <b>Do not share</b>'}
+  assert.equal((await post('/api/recruiter-note',note,{origin:'null'})).status,403)
+  assert.equal((await post('/api/recruiter-note',{...note,panelist:'Arjun Mehta'})).status,400)
+  assert.equal((await post('/api/recruiter-note',note)).status,200)
+  const brief = await (await get('/api/brief/rohit')).json()
+  assert.equal(brief.recruiterNotes.length,1)
+  assert.equal(brief.recruiterNotes[0].text,note.text)
+  assert.equal((await post('/api/ask-eve',{candidateId:'rohit'})).status,200)
+  assert.match(prompt,/concurrency/)
+  assert.doesNotMatch(prompt,/PRIVATE-33/)
+  await post('/api/propose',{interviewId:'i-rohit',kind:'clarify-feedback'})
+  for (const endpoint of ['/api/snapshot','/api/brief/sneha']) {
+    assert.doesNotMatch(await (await get(endpoint)).text(),/PRIVATE-33/)
+  }
+})
 
 test('local workspace serves its UI, source evidence, draft decisions and refreshed briefs', async t => {
   const { get, post } = await setup(t)

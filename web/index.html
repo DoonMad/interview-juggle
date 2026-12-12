@@ -17,7 +17,7 @@
       <button data-view="interviews">Interviews</button>
       <button data-view="actions">Action log</button>
     </nav>
-    <div class="profile"><b class="avatar">P</b><div><strong>Priyanka</strong><small>Recruiter · Pune</small></div></div>
+    <div class="profile"><b class="avatar">R</b><div><strong>Recruiter</strong><small>Workspace · IST</small></div></div>
   </header>
   <main id="main" tabindex="-1">
     <div id="feedback-message" role="status" aria-live="polite"></div>
@@ -25,5 +25,49 @@
   </main>
   <noscript>This workspace needs JavaScript to display interviews and review drafts.</noscript>
   <dialog id="review" aria-labelledby="review-title"><div id="dialog-content"></div></dialog>
+  <dialog id="schedule" aria-labelledby="schedule-title">
+    <div class="dialog-head">
+      <span class="eyebrow">Interview tracker</span>
+      <button type="button" class="close" aria-label="Close interview form" data-dismiss>×</button>
+    </div>
+    <h2 id="schedule-title"></h2>
+    <p id="schedule-context" class="muted"></p>
+    <form id="schedule-form" autocomplete="off">
+      <fieldset id="intake">
+        <label>Candidate
+          <select id="candidate-picker"></select>
+        </label>
+        <fieldset id="new-candidate">
+          <div class="field-pair">
+            <label>Full name<input name="candidate" required maxlength="100" placeholder="Rahul Sharma"></label>
+            <label>Candidate ID<input name="candidateId" required maxlength="64" pattern="[a-z0-9][a-z0-9\-]{0,63}"
+              title="Start with a lowercase letter or number, then use lowercase letters, numbers and hyphens" aria-describedby="id-hint" placeholder="rahul-042"></label>
+          </div>
+          <small id="id-hint">Start with a lowercase letter or number. Hyphens are allowed after that. Reuse this ID for the next round.</small>
+          <label>Role<input name="role" list="roles" required maxlength="100" placeholder="Backend SDE-2"></label>
+          <datalist id="roles"></datalist>
+        </fieldset>
+        <div class="field-pair">
+          <label>Round<input name="round" required maxlength="100" placeholder="Technical screen"></label>
+          <label>Panelist<input name="panelist" list="panelists" required maxlength="100" placeholder="Interviewer name"></label>
+          <datalist id="panelists"></datalist>
+        </div>
+        <label>Offer deadline (IST, optional)<input type="date" name="offerDue"></label>
+      </fieldset>
+      <fieldset id="timing">
+        <div class="field-pair">
+          <label>Date (IST)<input type="date" name="date" required></label>
+          <label>Start time (IST)<input type="time" name="time" required></label>
+        </div>
+        <small id="time-hint"></small>
+      </fieldset>
+      <p class="sim-note">Changes stay in this tracker. No messages or calendar invitations are sent.</p>
+      <p id="schedule-error" role="alert"></p>
+      <div class="dialog-buttons">
+        <button type="button" class="secondary" data-dismiss>Close</button>
+        <button type="submit" class="primary" id="save-interview"></button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>
