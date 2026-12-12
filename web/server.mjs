@@ -1,0 +1,96 @@
+import { createServer } from 'node:http'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { openStore } from '../core/store.mjs'
+
+const files = new Map([
+  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
+])
+const mutations = {
+  '/api/propose': ['propose', ['interviewId', 'kind']],
+  '/api/decide': ['decide', ['actionId', 'approve']],
+  '/api/feedback': ['feedback', ['interviewId', 'panelist', 'text']],
+}
+const badRequest = (message, status = 400) => Object.assign(new Error(message), { status })
+
+async function readInput(req, keys) {
+  if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
+    throw badRequest('Use application/json.', 415)
+  }
+  const chunks = []
+  let bytes = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length
+    if (bytes > 16384) {
+      req.resume()
+      throw badRequest('Request is too large.', 413)
+    }
+    chunks.push(chunk)
+  }
+  let input
+  try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')) }
+  catch { throw badRequest('Expected a JSON object.') }
+  if (!input || Array.isArray(input) || typeof input !== 'object' ||
+      Object.keys(input).some(key => !keys.includes(key))) throw badRequest('Unexpected request fields.')
+  for (const key of keys) {
+    const value = input[key]
+    if (key === 'approve' ? typeof value !== 'boolean' :
+        typeof value !== 'string' || !value.trim() || value.length > (key === 'text' ? 4000 : 200)) {
+      throw badRequest('Invalid ' + key + '.')
+    }
+  }
+  return input
+}
+
+export function createRecruiterServer(store) {
+  return createServer(async (req, res) => {
+    res.setHeader('cache-control', 'no-store')
+    res.setHeader('x-content-type-options', 'nosniff')
+    res.setHeader('content-security-policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+    const json = (status, payload) => {
+      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })
+      res.end(JSON.stringify(payload))
+    }
+    try {
+      const host = req.headers.host
+      if (host !== '127.0.0.1:' + req.socket.localPort) throw badRequest('Use the local workspace address.', 403)
+      const origin = 'http://' + host
+      const path = new URL(req.url, origin).pathname
+      if (req.method === 'GET' && files.has(path)) {
+        const [file, type] = files.get(path)
+        const contents = readFileSync(new URL(file, import.meta.url))
+        res.writeHead(200, { 'content-type': type })
+        return res.end(contents)
+      }
+      if (req.method === 'GET' && path === '/api/snapshot') return json(200, store.snapshot())
+      const brief = /^\/api\/brief\/([\w-]{1,100})$/.exec(path)
+      if (req.method === 'GET' && brief) return json(200, store.brief(brief[1]))
+      if (Object.hasOwn(mutations, path)) {
+        if (req.method !== 'POST') throw badRequest('Use POST.', 405)
+        if (req.headers.origin !== origin) throw badRequest('Open the local recruiter workspace to make changes.', 403)
+        const [method, keys] = mutations[path]
+        return json(200, store[method](await readInput(req, keys)))
+      }
+      throw badRequest('Page not found.', 404)
+    } catch (err) {
+      const status = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599 ? err.status : 500
+      if (status === 500) console.error(err)
+      json(status, { error: status === 500 ? 'The workspace could not complete this request.' : err.message })
+    }
+  })
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const filename = process.env.RECRUITER_DB || fileURLToPath(new URL('../.local/recruiter.sqlite', import.meta.url))
+  if (filename !== ':memory:') mkdirSync(dirname(resolve(filename)), { recursive: true })
+  const store = openStore({ filename })
+  const server = createRecruiterServer(store)
+  server.on('close', () => store.close())
+  server.on('error', err => { console.error(err.message); store.close(); process.exitCode = 1 })
+  server.listen(Number(process.env.PORT ?? 4173), '127.0.0.1', () => {
+    console.log('Recruiter workspace: http://127.0.0.1:' + server.address().port)
+  })
+}
