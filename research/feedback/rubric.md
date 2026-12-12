@@ -39,7 +39,7 @@ Check status, the set of missing fields, recommendation, and evidence separately
 
 Keep each Rohit quote attached to its original panelist and round. Grade quote fidelity, intended panelist, and supported competency independently. In the seeded case, the recruiter needs one focused question for Arjun about the open concurrency concern. A question addressed to Neha fails the recipient check. An availability or scheduling question fails the competency check. A focused paraphrase or a question asking whether concurrency was assessed is acceptable when it stays within the tracker evidence and goes to the correct owner.
 
-## Offline baseline results
+## Original baseline at 74af2f6
 
 Run `node --test research/feedback/evaluate.test.mjs` from the repository root. The baseline uses the tracker's keyword-based note assessment and simple rules to extract the recommendation and quotes. The runner scores five checks per note. An exact case passes all five.
 
@@ -55,4 +55,10 @@ Run `node --test research/feedback/evaluate.test.mjs` from the repository root. 
 
 The baseline treated “We could advance to the final round if a second reviewer confirms the result” as a firm `advance`. The expected recommendation is `null` because the panelist left the decision contingent on a second review. It also missed a Hinglish rendering observation, omitted the source phrase for a withheld recommendation, and extracted `4/5` without the words identifying it as an agenda count. Verbatim quotation alone can still lose relevant context.
 
-The five follow-up probes passed against the production reply validator with a stubbed Eve client. The 12 fictional notes measure this rules-based baseline on a small fixed set. Live model behavior and generalization to other interview notes remain unmeasured.
+The original five follow-up probes passed against the production reply validator with a stubbed Eve client. The 12 fictional notes measure this rules-based baseline on a small fixed set. Live model behavior and generalization to other interview notes remain unmeasured.
+
+## Review revisions
+
+The revised extractor retains question marks and keeps withheld recommendations, conditions and fractions in their source clauses. With the original tracker it scores 10/12 exact and 54/60 checks. Status and missing fields each score 10/12, recommendation and coverage each score 11/12, and fidelity scores 12/12. With the proposed tracker changes the same cases score 12/12 and 60/60. These are results on development fixtures, not estimates of live model accuracy.
+
+The unassessed concurrency case must retain the negative wording, missing skill evidence and explicit hold. The six reply probes separately test attribution, topic, question count and the intended audience. Even a correctly addressed question about concurrency must fall back to the tracker if it asks the panelist to share internal feedback with the candidate. The sixth probe exposes the original runtime bug until the companion fix lands.

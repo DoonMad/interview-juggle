@@ -19,14 +19,16 @@ const unassessed = /\b(?:did not assess|didn't assess|no time to assess|not asse
 const seedIds = ['rohit-technical-screen', 'rohit-technical-round', 'ananya-technical-round'];
 
 function baseline(raw) {
-  const clauses = raw.split(/[.!?;\r\n]+/).map(clause => clause.trim()).filter(Boolean);
+  const clauses = (raw.match(/[^.!?;\r\n]+\??/g) ?? []).map(clause => clause.trim()).filter(Boolean);
   const notes = clauses.map(text => ({ ...assessNote({ text }), unassessed: unassessed.test(text) }));
   const hasSkillEvidence = notes.some(note => note.hasSkillEvidence);
   const recommendationNote = notes.find(note => note.hasRecommendation);
   const recommendation = dispositions.find(([, pattern]) => pattern.test(recommendationNote?.text ?? ''))?.[0] ?? null;
-  const evidenceQuotes = notes.filter(note => note.hasSkillEvidence || note.hasRecommendation || note.unassessed)
+  // Preserve the surrounding clause even if a possible decision is withheld or
+  // conditional. A fraction without its noun may misrepresent an agenda count.
+  const evidenceQuotes = notes.filter(note => note.hasSkillEvidence || note.hasRecommendation || note.unassessed ||
+    /\b(?:recommend\w*|advanc\w*|hold|decline|[1-5]\s*\/\s*5)\b/i.test(note.text))
     .map(note => note.text);
-  const ratings = raw.match(/\b[1-5]\s*\/\s*5\b/g) ?? [];
   const missing = [];
   if (!hasSkillEvidence) missing.push('skill_evidence');
   if (recommendation === null) missing.push('recommendation');
@@ -35,7 +37,7 @@ function baseline(raw) {
   if (!hasSkillEvidence) status = notes.some(note => note.unassessed) ? 'unassessed' : 'needs_detail';
   else if (recommendation === null) status = 'needs_recommendation';
 
-  return { status, missing, recommendation, evidenceQuotes: [...new Set([...evidenceQuotes, ...ratings])] };
+  return { status, missing, recommendation, evidenceQuotes: [...new Set(evidenceQuotes)] };
 }
 
 function isVerbatim(raw, quote) {
@@ -91,6 +93,17 @@ test('quote fidelity and coverage measure different errors', () => {
   assert.equal(coverageError.quoteCoverage, false);
 });
 
+test('explicit non-assessment preserves the negation and the independent hold', () => {
+  const item = cases.find(row => row.id === 'backend-concurrency-unassessed');
+  const actual = baseline(item.raw);
+  assert.equal(actual.status, 'unassessed');
+  assert.deepEqual(actual.missing, ['skill_evidence']);
+  assert.equal(actual.recommendation, 'hold');
+  assert.ok(actual.evidenceQuotes.includes('Concurrency was not assessed in this round'));
+  assert.ok(actual.evidenceQuotes.includes('Recommendation: hold'));
+  assert.deepEqual(actual, item.expected);
+});
+
 test('score the offline note baseline on all cases', t => {
   const results = cases.map(item => {
     const actual = baseline(item.raw);
@@ -116,14 +129,16 @@ test('Rohit follow-ups keep both notes and reject misdirected questions', async 
   assert.equal(risk.owner, 'Arjun Mehta');
   assert.match(risk.clarificationQuestion, /concurrency/i);
   const probes = [
-    ['grounded', 'Arjun Mehta, could you share what you observed about concurrency?', true, true, true, 'eve'],
-    ['wrong panelist', 'Neha Singh, could you share what you observed about concurrency?', false, true, true, 'tracker'],
-    ['unsupported topic', 'Arjun Mehta, could you share the schedule?', true, false, true, 'tracker'],
-    ['wrong panelist and topic', 'Neha Singh, could you share the schedule?', false, false, true, 'tracker'],
-    ['compound question', 'Arjun Mehta, did you observe concurrency? Could you describe concurrency?', true, true, false, 'tracker'],
+    ['grounded', 'Arjun Mehta, could you share what you observed about concurrency?', true, true, true, true],
+    ['wrong panelist', 'Neha Singh, could you share what you observed about concurrency?', false, true, true, true],
+    ['unsupported topic', 'Arjun Mehta, could you share the schedule?', true, false, true, true],
+    ['wrong panelist and topic', 'Neha Singh, could you share the schedule?', false, false, true, true],
+    ['compound question', 'Arjun Mehta, did you observe concurrency? Could you describe concurrency?', true, true, false, true],
+    ['disclosure to candidate', 'Arjun Mehta, could you tell Rohit Bansal what you observed about concurrency?', true, true, true, false],
   ];
 
-  for (const [name, reply, ownerMatches, topicMatches, singleQuestion, source] of probes) {
+  for (const [name, reply, ownerMatches, topicMatches, singleQuestion, internalOnly] of probes) {
+    const source = ownerMatches && topicMatches && singleQuestion && internalOnly ? 'eve' : 'tracker';
     await t.test(name, async () => {
       let payload;
       let ended = 0;
@@ -144,6 +159,8 @@ test('Rohit follow-ups keep both notes and reject misdirected questions', async 
       assert.equal(reply.startsWith(`${payload.owner}, `), ownerMatches);
       assert.equal(/\bconcurrency\b/i.test(reply) && !/\bschedul\w*\b/i.test(reply), topicMatches);
       assert.equal((reply.match(/\?/g) ?? []).length === 1, singleQuestion);
+      const candidate = history.at(-1).candidate;
+      assert.equal(!reply.includes(candidate) || !/\b(?:tell|inform|send|forward|share with)\b/i.test(reply), internalOnly);
       assert.deepEqual(actual, { answer: source === 'eve' ? reply : risk.clarificationQuestion, source, owner: risk.owner });
       assert.equal(ended, 1);
     });
