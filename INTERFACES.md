@@ -1,5 +1,9 @@
 # Shared interfaces
 
+The Eve tool also returns a display-ready `summary` with the weekday computed from the resolved date, the original evidence and a reminder that no action was taken.
+
+`POST /api/incoming` accepts only `{text,receivedAt}` with 1–4000 characters and a receipt timestamp like `2026-12-09T17:30+05:30`. Eve’s `review_incoming` accepts ISO timestamps with an offset. Both use `extractIncoming` and return `{signals:[{kind,quote,date}],questions}`. Quotes are untrusted text. Dates are IST calendar dates or null. Neither route selects a candidate or changes state. Private notes and scheduling use separate APIs.
+
 The core entry point is `core/store.mjs`. Both UI and Eve use `openStore({filename, now})` and its synchronous methods. `snapshot()` returns the week, risks and actions. `brief(candidateId)` includes historical rounds. `propose({interviewId,kind})` prepares a draft from a risk. `decide({actionId,approve})` acts on that exact draft. `feedback({interviewId,panelist,text})` records an attributed observation. The default demo clock is Wednesday morning in Pune. The shared DB file is `.local/recruiter.sqlite` unless RECRUITER_DB overrides it.
 
 ## Abdul's evaluation contract

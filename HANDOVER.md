@@ -1,5 +1,7 @@
 # Apoorva's handover
 
+Abdul's #25 merged at 38b9fcc. Use Review message on the dashboard. Chat remains restricted to candidate briefs. Ask Eve “Use review_incoming to review this candidate message received at 2026-12-09T17:30:00+05:30. Message begins here. Please reschedule to Friday. Actually, Monday instead.” Check for Monday, 14 December and a continuous evidence quote. The tool is read-only. It also detects link failures, competing offers and possible withdrawals.
+
 ## Local launch
 
 From the project folder run `npm run start:local`. Wait for Ready before opening http://127.0.0.1:4173. Allow several minutes on a cold machine. Run `npm run stop:local` in another terminal to close the three services. See [rehearsal steps](README.md#rehearse-the-demo). The local .env is private. Use the manager brief to verify chat claims, especially Neha's technical screen versus Arjun's technical round.

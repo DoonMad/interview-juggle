@@ -10,6 +10,17 @@ export default defineTool({
     receivedAt: z.iso.datetime({ offset: true }),
   }),
   execute(input) {
-    return extractIncoming(input);
+    const review = extractIncoming(input);
+    const format = new Intl.DateTimeFormat("en-GB", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata",
+    });
+    const summary = [
+      "Review only. No changes made or messages sent.",
+      ...review.signals.map(({kind, date, quote}) =>
+        kind + (date ? " · " + format.format(new Date(date + "T00:00:00Z")) + " IST" : "") + " — “" + quote + "”"),
+      ...review.questions,
+      "Confirm intent with the recruiter before any action.",
+    ].join("\n");
+    return { ...review, summary };
   },
 });

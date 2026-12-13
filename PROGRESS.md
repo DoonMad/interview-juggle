@@ -1,5 +1,9 @@
 # Progress
 
+## 13 December · Message review
+
+Abdul resolved all four #25 review cases. The extractor merged at 38b9fcc. The dashboard supports reviewed private notes and a separate reschedule form. Eve has a read-only tool. Both ZIPs were rebuilt. Automatic inbox polling and live delivery remain outside this flow.
+
 ## 13 December · Scheduling
 
 Reviewed #21 and added cross-roster and placeholder checks. Both ZIPs include the reference tests. Abdul is developing #22 separately. Dashboard integration follows review of his extractor.

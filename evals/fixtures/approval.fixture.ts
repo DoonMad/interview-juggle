@@ -12,6 +12,8 @@ export default defineEval({
       message.calledTool("review_incoming", { count: 1 });
       message.messageIncludes("Please reschedule to Friday. Actually, Monday instead");
       message.messageIncludes("2026-12-14");
+      message.messageIncludes("Monday, 14 December 2026");
+      message.messageIncludes("No changes made or messages sent.");
       message.notEvent("interaction.opened");
       t.check(store.snapshot(), equals(initial));
       const skill = await t.send("Load the panel review procedure");
