@@ -1,5 +1,5 @@
 # Start a prepared, loopback-only Qwen server. Pass -Prepare for the optional 2.5 GB model download.
-param([switch]$Prepare)
+param([switch]$Prepare, [switch]$PrepareOnly, [switch]$PrintCommand)
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '../.local/model-runtime'
 $runtime = Join-Path $root 'llama-b13171'
@@ -19,7 +19,7 @@ function Get-VerifiedFile($path, $url, $hash) {
     }
 }
 
-if ($Prepare) {
+if ($Prepare -or $PrepareOnly) {
     New-Item -Path $root -ItemType Directory -Force | Out-Null
     Get-VerifiedFile $zip 'https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-win-vulkan-x64.zip' '71436f810fce3195ce5f90603184cc14da31f5401c60d1624ef8c723ff74a0cd'
     if (!(Test-Path -LiteralPath $binary)) { Expand-Archive -LiteralPath $zip -DestinationPath $runtime }
@@ -28,5 +28,11 @@ if ($Prepare) {
 if (!(Test-Path -LiteralPath $binary) -or !(Test-Path -LiteralPath $model)) {
     throw 'Model files missing. On Windows x64, run this script with -Prepare to download the optional local model.'
 }
-& $binary --model $model --host 127.0.0.1 --port 8097 --alias qwen3-4b --ctx-size 16384 --parallel 1 --gpu-layers all --threads 4 --cache-ram 0 --reasoning off --jinja --cors-origins http://127.0.0.1:8097 --no-cors-credentials
+if ($PrepareOnly) { return }
+$modelPort = if ($env:RECRUITER_MODEL_PORT) { [int]$env:RECRUITER_MODEL_PORT } else { 8097 }
+$options = @('--model', $model, '--host', '127.0.0.1', '--port', "$modelPort", '--alias', 'qwen3-4b',
+    '--ctx-size', '16384', '--parallel', '1', '--gpu-layers', 'all', '--threads', '4',
+    '--cache-ram', '0', '--reasoning', 'off', '--jinja', '--cors-origins', "http://127.0.0.1:$modelPort", '--no-cors-credentials')
+if ($PrintCommand) { ConvertTo-Json -Compress -InputObject (@($binary) + $options); return }
+& $binary @options
 exit $LASTEXITCODE
