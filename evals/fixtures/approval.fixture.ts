@@ -189,6 +189,19 @@ export default defineEval({
       allowed.awaitingInput();
       await allowed.session.respondAll("deny");
       t.check(store.snapshot(), equals(beforeCancel));
+      const denied = await t.send("Record verified link problem");
+      denied.awaitingInput();
+      await denied.session.respondAll("deny");
+      t.check(store.snapshot(), equals(beforeCancel));
+      const recorded = await t.send("Record verified link problem");
+      recorded.awaitingInput();
+      await recorded.session.respondAll("approve");
+      t.check(store.snapshot().risks.some((r:{kind:string}) => r.kind === "candidate-message"),equals(true));
+      // A new message invalidates this candidate's pending approvals only.
+      const expectedActions = beforeCancel.actions.map((action:{candidateId:string,status:string}) =>
+        action.candidateId === "rohit" && action.status === "pending"
+          ? {...action,status:"stale",decidedAt:beforeCancel.now} : action);
+      t.check(store.snapshot().actions,equals(expectedActions));
     } finally {
       store.close();
     }
