@@ -58,6 +58,7 @@ try {
   const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
   if (!pilot) {
     delete manifest.scripts['start:local'];
+    delete manifest.scripts['start:chatgpt'];
     delete manifest.scripts['stop:local'];
     delete manifest.scripts.demo;
     delete manifest.scripts['demo:ai'];

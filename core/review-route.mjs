@@ -17,7 +17,8 @@ export function incomingMode(request) {
 export function panelFeedback(request) {
   if (incomingMode(request)) return false;
   const header = instructionHeader(request);
-  return /\b(?:panel(?:ist)?s?|feedback|scorecard|debrief|interview notes?)\b/i.test(header) ||
+  if (/\bfeedback (?:about|on) (?:my |the )?(?:meeting|interview|video) link\b/i.test(header)) return false;
+  return /\b(?:panel(?:ist)?s?|interviewer|feedback|scorecard|debrief|interview notes?)\b/i.test(header) ||
     /\bround\s+\d+\b/i.test(header) && /\b[1-5]\s*\/\s*5\b/.test(header);
 }
 
@@ -42,7 +43,7 @@ export function reviewRoute(request) {
     .replace(/\b(?:do not|don't|don’t|never|no|without|avoid|skip|mat)\s+(?:please\s+)?(?:save|record|store|log|book|schedule|reschedule|cancel|dispatch)\b/gi, '')
     .replace(/\b(?:save|record|store|log|book|schedule|reschedule|cancel|dispatch)\s+(?:mat|nahi|nahin|nhi)\b/gi, '');
   const pasted = body.some(line => /^\s*[^|\n]+\|[^|\n]+\|[^|\n]+/.test(line)) &&
-    /\b(?:review|check|compare|notes?|feedback|debrief|scorecard|panel|pooch\w*|sawaal)\b/i.test(header) &&
+    /\b(?:review|check|compare|analy[sz]e|assess|summari[sz]e|notes?|feedback|debrief|scorecard|panel|pooch\w*|sawaal)\b/i.test(header) &&
     !/\b(?:save|record|store|log|book|schedule|reschedule|cancel|dispatch)\b/i.test(instruction);
   const second = /\b(?:(?:second|independent|another|2nd)\s+(?:review|opinion|look|check|reviewer)|feedback[_ ]reviewer|doosr[ai]\s+(?:rai|review)|double[- ]check with)\b/i.test(instruction) &&
     !/\b(?:no|without|skip|do not|don't|don’t|avoid|mat)\b[^.,!?\n]*\b(?:second|2nd|independent|another|feedback[_ ]reviewer|doosr[ai]|double[- ]check)\b|\b(?:rai|review|opinion|reviewer)\s+(?:nahi|nahin|nhi|mat)\b/i.test(instruction);

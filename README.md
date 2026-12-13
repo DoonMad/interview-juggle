@@ -1,5 +1,7 @@
 # The Interview Juggle
 
+**Choose the demo model on Windows.** After setup, use `npm run start:chatgpt` for the dashboard and Eve with your ChatGPT subscription. This skips Qwen and overrides the local model flag for the launched processes only. AI requests send interview context to the provider and count against account limits. Use fictional records. If sign-in is needed, stop the launcher, run `npm run dev`, enter `/login`, then exit and relaunch. Switch with `npm run stop:local` followed by `npm run start:local` for local Qwen. There is no automatic provider switch.
+
 Priyanka is running 30 interviews this week. A calendar says a panelist is free, a candidate reports a broken link, and two interviewers disagree about Rohit. This local Eve agent gives her the source for each concern, drafts the next message for her review, and preserves the evidence for the hiring manager. All people and records in the demo are fictional.
 
 ![Recruiter reviewing the Wednesday risk queue](web/preview.png)

@@ -2,6 +2,28 @@ import { randomUUID } from 'node:crypto'
 
 const failure = (status,message) => Object.assign(new Error(message), {status})
 
+// A quoted note or score must match a single source, including a named
+// panelist and round where present. Ambiguous attributions fall back to notes.
+export function supportedEvidence(reply, interviews) {
+  const sources = interviews.flatMap(i => i.feedback.map(n => ({...n,round:i.round})))
+  const words = value => ' ' + value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim() + ' '
+  for (const line of reply.split(/\n|(?<=[.!?])\s+(?=[A-Z])/u)) {
+    const quotes = [...line.matchAll(/“([^”]+)”|"([^"]+)"/g)].map(m => m[1] ?? m[2])
+    const scores = line.match(/\b\d+(?:\.\d+)?\s*\/\s*5\b/g) ?? []
+    if (!quotes.length && !scores.length) continue
+    const context = words(line.replace(/“[^”]+”|"[^"]+"/g,''))
+    const named = sources.filter(s => context.includes(words(s.panelist)) ||
+      context.includes(words(s.panelist.split(/\s+/)[0])))
+    const rounds = sources.filter(s => context.includes(words(s.round)))
+    const possible = named.filter(s => !rounds.length || rounds.includes(s))
+    if (new Set(named.map(s=>s.panelist)).size !== 1) return false
+    if (!possible.some(s => quotes.every(q => s.text.includes(q)) &&
+      scores.every(score => (s.text.match(/\b\d+(?:\.\d+)?\s*\/\s*5\b/g) ?? [])
+        .some(value => value.replaceAll(' ','') === score.replaceAll(' ',''))))) return false
+  }
+  return true
+}
+
 // Never accept Eve session IDs from the browser. Each handle is bound to one brief.
 export function conversations(client, store) {
   const threads = new Map()
@@ -66,7 +88,8 @@ export function conversations(client, store) {
         thread.timer = setTimeout(()=>end(id), 300000)
         thread.timer.unref()
         const reply = result.reply.trim()
-        const malformed = /^(?:\{|<tool_call>|```(?:json)?\s*\{)|"arguments"\s*:/i.test(reply)
+        const malformed = /^(?:\{|<tool_call>|```(?:json)?\s*\{)|"arguments"\s*:/i.test(reply) ||
+          !supportedEvidence(reply,brief.interviews)
         const answer = malformed ? brief.interviews.slice(-6).map(i=>i.round+' · '+i.panelists.join(', ')+
           '\n'+(i.feedback.slice(-4).map(n=>n.panelist+' — “'+n.text+'”').join('\n') || 'No feedback recorded.')).join('\n\n') : reply
         return {threadId:id, answer:answer.slice(0,3200),source:malformed?'tracker':'eve',

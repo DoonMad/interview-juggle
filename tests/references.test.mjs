@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { panelFeedback, reviewRoute } from "../core/review-route.mjs";
 import { selectedCandidate, suppliedId } from '../agent/lib/store.ts';
+
+test('reserve incoming tools for candidate messages during structured panel reviews', () => {
+  assert.ok(reviewRoute('Compare panel notes\nScreen | Sara | Delivered the forecast.').pasted)
+  assert.ok(!reviewRoute('Review candidate message: panel feedback | link | broken').pasted)
+  assert.ok(!reviewRoute('Review feedback on my meeting link').pasted)
+  assert.equal(panelFeedback('Review feedback on my meeting link'), false)
+})
 
 test('only the requested namesake is eligible, even if both references occur', () => {
   const sameNameIds = ['ks-41', 'ks-84'];
