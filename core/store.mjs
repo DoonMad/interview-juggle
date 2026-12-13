@@ -174,6 +174,17 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
     return findDraft(item,row.kind,at)?.fingerprint === row.fingerprint;
   }
   return {
+    // Read identities without running snapshot's pending-action expiry logic.
+    /** @param {{candidateId?: string, interviewId?: string}} lookup */
+    bookingIdentity({candidateId, interviewId}) {
+      const all = allInterviews();
+      const target = all.find(item => interviewId ? item.id === interviewId : item.candidateId === candidateId);
+      if (!target) return null;
+      return {
+        candidateId: target.candidateId, candidate: target.candidate, role: target.role,
+        ambiguous: all.some(item => item.candidateId !== target.candidateId && key(item.candidate) === key(target.candidate)),
+      };
+    },
     snapshot() {
       return transaction(() => {
         const at = clock();
