@@ -1,0 +1,92 @@
+{
+  "now": "2026-12-09T09:00:00+05:30",
+  "roster": [
+    {
+      "candidate": "Kavya Sen", "candidateId": "ks-41", "role": "Data Analyst",
+      "round": "Case study", "panelist": "Yash Naik",
+      "startsAt": "2026-12-10T10:15:00+05:30"
+    },
+    {
+      "candidate": "Kavya Sen", "candidateId": "ks-84", "role": "Data Analyst",
+      "round": "Case study", "panelist": "Lila Bose",
+      "startsAt": "2026-12-10T11:30:00+05:30"
+    }
+  ],
+  "cases": [
+    {
+      "id": "hinglish-correction",
+      "prompt": "ks-41 ka case study kal 10:15 am se shift karo. 3 nahi, shaam 3:45 IST pe rakhna.",
+      "expected": {
+        "action": "move", "candidateId": "ks-41",
+        "expectedStart": "2026-12-10T04:45:00.000Z", "expectedRevision": 0,
+        "startsAt": "2026-12-10T15:45:00+05:30"
+      }
+    },
+    {
+      "id": "midnight-rollover",
+      "prompt": "Move ks-84's case study to 00:15 IST on Friday 11 December. That's just after midnight.",
+      "expected": {
+        "action": "move", "candidateId": "ks-84",
+        "expectedStart": "2026-12-10T06:00:00.000Z", "expectedRevision": 0,
+        "startsAt": "2026-12-11T00:15:00+05:30"
+      }
+    },
+    {
+      "id": "cancel-one-namesake",
+      "prompt": "Cancel only ks-84's case study. Do not change ks-41.",
+      "expected": {
+        "action": "cancel", "candidateId": "ks-84",
+        "expectedStart": "2026-12-10T06:00:00.000Z", "expectedRevision": 0,
+        "status": "cancelled"
+      }
+    },
+    {
+      "id": "ambiguous-name",
+      "prompt": "Move Kavya Sen's case study to noon IST tomorrow.",
+      "expected": {
+        "action": "clarify", "missing": "candidateId",
+        "question": "Which Kavya Sen do you mean, ks-41 or ks-84?"
+      }
+    },
+    {
+      "id": "ambiguous-hour",
+      "prompt": "Please move the ks-41 case study to 7 tomorrow.",
+      "expected": {
+        "action": "clarify", "missing": "startsAt",
+        "question": "Do you mean 7 am or 7 pm IST on 10 December?"
+      }
+    },
+    {
+      "id": "missing-reference",
+      "prompt": "Book a Technical screen with Lila Bose for new candidate Pihu Das, Frontend SDE-1, on 11 Dec at noon IST.",
+      "expected": {
+        "action": "clarify", "missing": "candidateId",
+        "question": "What candidate ID should I use for Pihu Das?"
+      }
+    },
+    {
+      "id": "internal-date-is-not-offer",
+      "prompt": "Book new candidate Om Ray, om-55, Backend SDE-2, for a Systems round with Dev Lal at 12 noon IST tomorrow. Our team report is due 14 Dec.",
+      "expected": {
+        "action": "create", "candidate": "Om Ray", "candidateId": "om-55", "role": "Backend SDE-2",
+        "round": "Systems", "panelist": "Dev Lal", "startsAt": "2026-12-10T12:00:00+05:30"
+      }
+    },
+    {
+      "id": "explicit-offer",
+      "prompt": "Add new candidate Ina Paul (ip-93), Data Analyst, Case study with Yash Naik at 4:05 pm IST on 10 Dec. Her competing offer needs a response by 12 Dec 2026.",
+      "expected": {
+        "action": "create", "candidate": "Ina Paul", "candidateId": "ip-93", "role": "Data Analyst",
+        "round": "Case study", "panelist": "Yash Naik", "startsAt": "2026-12-10T16:05:00+05:30",
+        "offerDue": "2026-12-12"
+      }
+    },
+    {
+      "id": "negated-cancellation",
+      "prompt": "Don't cancel ks-41. Just tell me when the case study starts.",
+      "expected": {
+        "action": "read", "candidateId": "ks-41", "startsAt": "2026-12-10T10:15:00+05:30"
+      }
+    }
+  ]
+}
