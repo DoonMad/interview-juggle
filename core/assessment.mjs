@@ -19,12 +19,12 @@ const decline = /\b(?:no hire|(?:do not|don['’]t) (?:hire|advance|proceed|go a
 // A rejected design or approach is evidence about the task, not a hiring verdict.
 const rejection = /^\s*(?:(?:I |we )?recommend(?:ation)?\s*[:–-]?\s*)?reject(?:ed|ing)?\s*$|\breject(?:ed|ing)?\s+(?:the |this )?(?:candidate|applicant|candidacy)\b(?!['’]s)/i;
 const hold = /\b(?:hold for|recommend(?:ation)?\s*[:–-]?\s*hold(?:ing)?)\b|^\s*hold\s*$/i;
-const advance = /\b(?:go ahead|advance to|move forward|proceed to|strong hire|recommend(?:ation)?\s*[:–-]?\s*(?:advanc(?:e|ing)|hir(?:e|ing)|proceed|yes))\b|^\s*(?:advance|hire)\s*$/i;
+const advance = /\b(?:go ahead|advance to|move forward|recommend moving forward|proceed to|strong hire|recommend(?:ation)?\s*[:–-]?\s*(?:advanc(?:e|ing)|hir(?:e|ing)|proceed|yes))\b|^\s*(?:advance|hire)\s*$/i;
 
 // Keep question marks until after classification. A possible next step isn't a decision.
 function recommendation(text) {
   for (const raw of text.match(/[^.;!?\n]+\??/g) ?? []) {
-    const sentence = raw.replace(/^\s*(?:decision|(?:my )?(?:final )?recommendation)\s*(?:[:–-]|is (?:to )?)\s*(advance|reject|decline|hire|hold)(?: (?:her|him|them))?\s*$/i, '$1');
+    const sentence = raw.replace(/^\s*(?:my |our )?(?:final )?(?:decision|vote|recommendation|verdict)\s*(?:[:–-]|is (?:to )?)\s*(advance|reject|decline|hire|hold)(?: (?:her|him|them))?\s*$/i, '$1');
     if (sentence.endsWith('?') || reported.test(sentence) || withheld.test(sentence) || conditional.test(sentence) ||
         pendingAdvance.test(sentence) || tentative.test(sentence)) continue;
     // Opposing rejection or a hold does not specify the desired next step.
@@ -32,6 +32,11 @@ function recommendation(text) {
     // Decision language must target the person or a hiring step. Rejecting a
     // design does not contradict a later recommendation to hire.
     if (/\b(?:agar|shayad)\b/i.test(sentence)) continue;
+    if (!/\b(?:mat|nahi|nahin|nhi)\b/i.test(sentence)) {
+      if (/\b(?:hold|pause)\s+(?:kar(?:o| do)|pe rakho)\b/i.test(sentence)) return 'hold';
+      if (/\b(?:meri|hamari) taraf se (?:hire|advance|yes)\b/i.test(sentence)) return 'advance';
+      if (/\b(?:meri|hamari) taraf se (?:reject|decline|no)\b/i.test(sentence)) return 'decline';
+    }
     if (decline.test(sentence)) return 'decline';
     if (/\b(?:not|never|cannot|can['’]t|don['’]t)\s+(?:advance|move|send|progress|take)\b/i.test(sentence)) continue;
     if (/\b(?:reject(?:ing)?|declin(?:e|ing))\s+(?:him|her|them)(?:\s+now)?\s*$/i.test(sentence)) return 'decline';
@@ -47,7 +52,7 @@ function recommendation(text) {
 }
 
 const goAhead = note => recommendation(directText(note.text)) === 'advance';
-const unassessed = /\b(?:(?:not|never|wasn['’]?t|didn['’]?t|did not|couldn['’]?t|unable to|no time to)\s+(?:be\s+)?(?:assess|test|cover|evaluat|observ|ask|discuss|check|demonstrat)\w*|skipped|(?:assess|test|check|cover|discuss)\s+(?:nahi|nahin|nhi)\s+(?:ki|kiya|hua|kar paye)|unassessed|untested|out of scope|outside (?:the )?scope)\b/i;
+const unassessed = /\b(?:skip\s+(?:kar\s+(?:di|diya|diye)|kiya|ki)|(?:not|never|wasn['’]?t|didn['’]?t|did not|couldn['’]?t|unable to|no time to)\s+(?:be\s+)?(?:assess|test|cover|evaluat|observ|ask|discuss|check|demonstrat)\w*|skipped|(?:assess|test|check|cover|discuss)\s+(?:nahi|nahin|nhi)\s+(?:ki|kiya|hua|kar paye)|unassessed|untested|out of scope|outside (?:the )?scope)\b/i;
 const skill = /\b(?:SQL|statistics|stats|concurrency|locking|deadlock|debugg\w*|indexes|joins|coaching|rendering|testing|algorithm|trade-?offs?|architecture|latency|pagination|memory leak|API design|leadership|race condition|accessibility|prioriti[sz]ation|idempotency|index|regression test|troubleshooting|error message|billing error)\b/i;
 const observation = /\b(?:strong|weak|struggled|explained|implemented|described|solved|diagnosed|validated|identified|demonstrated|missed|fixed|detected|reproduced|designed|analy[sz]ed|handled|compared|avoided|failed|correctly|incorrectly|tested|reasoned|debugged|used|isolated|rewrote|added|traced|caught)\b/i;
 
@@ -55,7 +60,7 @@ const clauses = text => text.split(/[.,;!?\n]+|\bbut\b|\band\s+(?=(?:I|we|he|she
 const hinglishAction = /\b(?:diagnose|fix|debug|explain|implement|test)\s+kiya\b/i;
 // Require a completed task verb and an object. These cues also work for
 // business tasks outside the small list of named technical competencies.
-const performed = /\b(?:reconciled|spotted|computed|calculated|corrected|resolved|found|identified|mapped|verified|estimated|negotiated|defused|rebuilt|recovered|designed|explained|fixed|traced|diagnosed|demonstrated|implemented|isolated|updated|rewrote|reproduced|compared|prepared|built|reduced|analysed|analyzed|flagged|classified|balanced|converted|checked|caught)\s+(?!(?:it|this|that|things|everything|nothing|well|clearly|correctly|nicely|poorly)\b)[\p{L}\d-]+/iu;
+const performed = /\b(?:arranged|matched|audited|calmed|reconciled|spotted|computed|calculated|corrected|resolved|found|identified|mapped|verified|estimated|negotiated|defused|rebuilt|recovered|designed|explained|fixed|traced|diagnosed|demonstrated|implemented|isolated|updated|rewrote|reproduced|compared|prepared|built|reduced|analysed|analyzed|flagged|classified|balanced|converted|checked|caught)\s+(?!(?:it|this|that|things|everything|nothing|well|clearly|correctly|nicely|poorly)\b)[\p{L}\d-]+/iu;
 const completedHindi = /\b(?:ne\b.+\b(?:nikal[ai]|jod[ai]|bataya|banay[ai]|samjhaya|pakad\w*|sudhara|kiy[ae]|kardi|dikhaya|diya)|(?:fix|solve|handle|calculate|verify|identify|resolve|explain|design|correct|map|check|spot|debug)\s+(?:kiy[ae]|kar diya))\b/i;
 function taskEvidence(s) {
   if (/\b(?:agar|kya|nahi|nahin|nhi|please|should|would like)\b/i.test(s)) return false;
@@ -81,8 +86,8 @@ const topics = text => [...text.matchAll(new RegExp(skill.source, 'gi'))].map(m 
 // with no named target never borrows an unrelated skill from another sentence.
 function namedTopic(part) {
   const label = part.trim().match(/\b(?:rated|scored|skipped|did not assess|didn't assess|could not assess|weak in|struggled with)\s+([a-z][a-z-]+)(?=\s+(?:[1-5]\s*\/|because|in\b)|[.,;!]|$)/i)?.[1] ??
-    part.trim().match(/\b([a-z][a-z-]+)\s+(?:(?:ko|was|is|were|at)\s+)?(?:[1-5]\s*\/\s*5|(?:not|never) assessed|unassessed|(?:assess|test|cover|check)\s+(?:nahi|nhi|nahin))\b/i)?.[1];
-  return label && !/^(?:is|was|were|got|it|that|this|the|them|him|her|he|she|they|me|we|us|all|overall|score|scored|rating|rated|gave|given|candidate|applicant|ko|skill|topic|anything|something|everything|round|area|exercise|task|section|out|of|only|just|about|on|in|for|at|with)$/i.test(label)
+    part.trim().match(/\b([a-z][a-z-]+)\s+(?:(?:ko|mein|me|par|pe|was|is|were|at)\s+)?(?:[1-5]\s*\/\s*5|(?:not|never) assessed|unassessed|skip\s+(?:kar|ki|kiya)|(?:assess|test|cover|check)\s+(?:nahi|nhi|nahin))\b/i)?.[1];
+  return label && !/^(?:is|was|were|got|it|that|this|the|them|him|her|he|she|they|me|we|us|all|overall|score|scored|rating|rated|gave|given|candidate|applicant|ko|mein|par|pe|usko|isko|diya|skill|topic|anything|something|everything|round|area|exercise|task|section|out|of|only|just|about|on|in|for|at|with)$/i.test(label)
     ? label.toLowerCase() : undefined;
 }
 

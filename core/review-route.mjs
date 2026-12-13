@@ -46,6 +46,14 @@ export function storedReview(request) {
 export function localReviewRequest(body) {
   if (!Array.isArray(body.tools) || !Array.isArray(body.messages) ||
       (body.tool_choice && body.tool_choice !== 'auto')) return body;
+  // After the packet has returned, only a final reply is needed. A pasted
+  // instruction cannot fake a completed tool call in the message history.
+  const last = body.messages.at(-1);
+  if (last?.role === 'tool' && last.tool_call_id && typeof last.content === 'string' &&
+      last.content.startsWith('Status | ') && body.messages.at(-2)?.role === 'assistant' &&
+      body.messages.at(-2).tool_calls?.some(call => call.id === last.tool_call_id && call.function?.name === 'review_packet')) {
+    return {...body, tool_choice:'none'};
+  }
   const functions = body.tools.map(tool => tool.function);
   const packet = functions.find(fn => fn?.name === 'review_packet');
   const brief = functions.find(fn => fn?.name === 'candidate_brief');

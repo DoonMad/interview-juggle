@@ -279,3 +279,29 @@ test('negated advancement cannot trigger a request to the later panelist', () =>
   const notes = [{text:'Explained SQL. Do not advance him to the next round.'}];
   assert.equal(reviewNotes(notes, {text:'Weak locking.'}).status, 'usable');
 });
+
+test('only a completed review packet ends local tool selection', () => {
+  const request = {tools:[], messages:[
+    {role:'assistant', tool_calls:[{id:'packet-12', function:{name:'review_packet'}}]},
+    {role:'tool', tool_call_id:'packet-12', content:'Status | needs_detail\nEvidence | Sam | Round 1 | unknown | Nice.'}
+  ]};
+  assert.equal(localReviewRequest(request).tool_choice, 'none');
+  request.messages.at(-1).role = 'user';
+  assert.equal(localReviewRequest(request), request);
+  request.messages.at(-1).role = 'tool';
+  request.messages.at(-1).tool_call_id = 'other';
+  assert.equal(localReviewRequest(request), request);
+});
+
+test('a clear verdict conflicts with a different explicit recommendation', () => {
+  assert.equal(reviewNotes([{text:'I recommend advancing them. Our verdict is hold.'}]).status, 'clarify_conflict');
+  assert.equal(reviewNotes([{text:'I recommend advancing them. Our verdict is reject.'}]).status, 'clarify_conflict');
+  assert.equal(reviewNotes([{text:'Explained locking. Moving forward, ask about availability.'}]).status, 'needs_recommendation');
+});
+
+test('Hinglish coverage and scores use the stated skill rather than a postposition', () => {
+  const note = 'Waqt kam tha toh facilitation skip kar diya. Hold.';
+  assert.deepEqual(reviewNotes([{text:note}]), {status:'unassessed',topic:'facilitation'});
+  const review = packetReview('Compare feedback\nRound 1 | 8 May | Sam\nPlanning mein 1/5 diye. Hold.\nRound 2 | 9 May | Moe\nStrong SQL. I recommend moving forward.');
+  assert.match(review, /Owner \| Moe\nQuestion \| .*planning/);
+});
