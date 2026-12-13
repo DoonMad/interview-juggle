@@ -1,5 +1,9 @@
 # Verification
 
+## Voice, chat and monitoring
+
+Chrome exposed the speech API. With a simulated recognition event, Save was disabled while listening and the transcript triggered the coach. A simulated permission denial preserved the typed draft. Real microphone quality remains untested. A local Qwen conversation about Rohit preserved context but showed a round attribution error, inconsistent Hinglish and an unusable tool-shaped response. The UI gives the source question alongside the generated answer and the server has a tested fallback for malformed replies. A file watcher process consumed a synthetic move and a cancellation. Live Google credentials and real delivery were not exercised.
+
 ## 13 December · Integrated feedback workflow
 
 The extracted dashboard bundle passed 109 Node tests including the scheduling fixtures and feedback benchmark. The extracted agent bundle passed 52 bundled tests. The workspace passed TypeScript, build, stress seed 1212 and 55 scripted Eve gates. The stale-change test deliberately returned a 409. These results do not certify live model accuracy.

@@ -25,6 +25,12 @@ Open **http://127.0.0.1:4173**. The local dashboard and SQLite tracker work with
 
 ## Find work and check later slots
 
+**Voice feedback.** Open a past round → Record panel feedback → Dictate feedback. Choose a language first. Browser recognition may use a remote speech service. Use fictional notes, speak for up to 60 seconds, stop and correct the transcript before saving. Closing the form discards active dictation. Type instead if recognition is unavailable.
+
+**Chat with Eve.** In a connected dashboard select a round, open Chat with Eve, then ask a follow-up. The chat is read-only. It starts with a limited selection of the candidate's latest rounds and open questions. Check generated claims against the original notes. Private recruiter notes are excluded from the supplied context. Closing the dialog, a record change, five minutes idle or eight turns ends the thread. Use the regular controls for edits and approvals.
+
+**Monitor a calendar event.** Use the same database file and mode as the dashboard. Start a separate process with `node scripts/watch-calendar.mjs --google INTERVIEW_ID CALENDAR_ID EVENT_ID` and a read-only `GOOGLE_CALENDAR_ACCESS_TOKEN` for a test calendar. This polls just the mapped event every minute and updates the tracker. Stop with Ctrl+C. Renew credentials manually if access expires. Try `node scripts/watch-calendar.mjs --file i-imran demo fixtures/imran-calendar.json` on a fresh demo database for five-second file replay. A visible dashboard checks for changed calendar revisions every 30 seconds and offers a refresh without replacing an unsaved form.
+
 Open **Record panel feedback** on a past round and type “Good guy, go ahead.” The local draft coach asks for a role-specific example. Try “Explained SQL joins. Recommend advancing. Do not advance.” It asks which recommendation stands. Saving preserves the original words and flags the conflict. A later clear recommendation from that panelist can resolve it. Only enter feedback the panelist actually gave.
 
 **Insights** shows sample counts, gaps, repeated scores and median time to the first note. Timing includes the interview itself. Identical panelist names may be grouped together. **Manager brief → Open printable manager brief** opens an internal view with original panel notes and feedback questions. Print or save a PDF locally. Private recruiter notes and candidate correspondence are omitted. Anyone with access to the local app can read this report. Never send it to a candidate.
