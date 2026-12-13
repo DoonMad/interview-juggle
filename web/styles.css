@@ -194,6 +194,18 @@ textarea { resize: vertical }
 dialog { color: inherit; background: var(--surface); border: 1px solid var(--line); padding: 22px; border-radius: 12px; width: min(550px,calc(100% - 28px)); max-height: 89vh; box-shadow: 0 12px 42px #18261e38 }
 dialog[open] { animation: arrive var(--motion) both }
 dialog::backdrop { background: #18261e85 }
+#incoming { overflow-wrap: anywhere }
+#incoming form, #incoming label, #incoming article { display: grid; gap: 8px; min-width: 0 }
+#incoming form { gap: 14px; margin: 16px 0 }
+#incoming label { font-size: 14px; font-weight: 650 }
+#incoming input, #incoming textarea { min-width: 0; font-weight: 400; font-size: 16px }
+#incoming form button { justify-self: end }
+#incoming .context, #incoming small { color: var(--muted) }
+#incoming article { margin: 12px 0; background: var(--well); border-radius: 8px; padding: 14px }
+#incoming blockquote { margin: 4px 0; border-left: 3px solid #658026; padding-left: 12px; white-space: pre-wrap }
+#incoming p { margin: 4px 0; font-size: 14px; line-height: 1.5 }
+#incoming .dialog-buttons { margin-top: 18px }
+#incoming [role=status] { font-weight: 600; font-size: 14px }
 .dialog-head,.dialog-buttons { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .close { min-width: 44px; background: transparent; border: 0; border-radius: 5px; font-size: 23px; color: var(--muted) }
 .close:hover { background: var(--well) }

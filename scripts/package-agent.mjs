@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 const pilot = process.argv.includes('--pilot');
 const project = fileURLToPath(new URL('../', import.meta.url));
 const files = [
+  'agent/tools/review_incoming.ts', 'core/incoming.mjs', 'tests/incoming.test.mjs',
   'package-lock.json', 'tsconfig.json',
   'agent/agent.ts', 'agent/instructions.md', 'agent/channels/eve.ts',
   'agent/lib/model.ts', 'agent/lib/store.ts', 'agent/schedules/morning-review.ts',
@@ -25,6 +26,8 @@ const files = [
 ];
 
 if (pilot) files.push(
+  'web/incoming.js', 'research/incoming/README.md', 'research/incoming/evaluate.mjs',
+  ...['english','hinglish','final','review-english','review-hinglish'].map(file => 'research/incoming/' + file + '.json'),
   '.env.example','scripts/local.mjs','scripts/start-local-model.ps1','tests/local.test.mjs',
   'scripts/watch-calendar.mjs','tests/recruiter-tools.test.mjs',
   'web/voice.js','web/chat.mjs',
