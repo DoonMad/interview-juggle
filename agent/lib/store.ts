@@ -54,12 +54,13 @@ function mention(text: string, id: string) {
   return found ? "included" : "absent";
 }
 
-export function selectedCandidate(text: string, target: {candidateId: string, sameNameIds: string[]}) {
+export function selectedCandidate(text: string, target: {candidateId: string, sameNameIds: string[], rosterIds?: string[]}) {
   const selected = mention(text, target.candidateId);
   if (selected === "excluded") return false;
-  if (target.sameNameIds.length === 1) return true;
-  return selected === "included" &&
-    !target.sameNameIds.some(other => other !== target.candidateId && mention(text, other) === "included");
+  // A unique name cannot override another candidate's explicit reference.
+  const ids = target.rosterIds ?? target.sameNameIds;
+  if (ids.some(other => other !== target.candidateId && mention(text, other) === "included")) return false;
+  return selected === "included" || target.sameNameIds.length === 1;
 }
 
 // New references need an explicit label or a short code attached to the
@@ -68,7 +69,10 @@ export function suppliedId(text: string, id: string, candidate = "") {
   if (mention(text, id) !== "included" ||
       /^(?:is|missing|unknown|unavailable|pending|none|null|not|no|tbd|na|blank|needed|unspecified|undefined|absent|unassigned|n-a|not-available|not-provided)$/i.test(id)) return false;
   const labelled = [...text.matchAll(/\b(?:id|ref(?:erence)?)\b\s*(?:is\b\s*)?[:=#]?\s*([a-z0-9][a-z0-9-]{0,63})(?![\p{L}\p{N}_-])/giu)];
-  if (labelled.length) return labelled.every(hit => hit[1].toLowerCase() === id);
+  if (labelled.length) return labelled.every(hit =>
+    hit[1].toLowerCase() === id &&
+    !/^(?:to\s+be|will\s+(?:be|follow)|yet\s+to|has\s+not|tbd|n\/a)\b/i.test(
+      text.slice(hit.index + hit[0].length - hit[1].length)));
 
   if (!/^[a-z]{2,8}-\d+$/.test(id) || /^(?:sde|swe|l|round|level|stage|step)-/.test(id)) return false;
   if (text.trim() === id) return true;

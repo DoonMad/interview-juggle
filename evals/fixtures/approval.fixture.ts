@@ -60,6 +60,8 @@ export default defineEval({
         "Book Nila for a follow-up interview",
         "Schedule backend sde-2 for Asha with Ravi",
         "Book Asha, ID missing",
+        "Book Asha, ID will follow",
+        "Book Asha, ID to be confirmed",
       ]) {
         const invented = await t.send(prompt);
         // Schema validation happens before Eve emits an approval or records a call.
@@ -163,7 +165,13 @@ export default defineEval({
         startsAt: "2026-12-10T10:15:00+05:30" });
       store.createInterview({ ...namesake, candidateId: "ks-84", panelist: "Lila Bose",
         startsAt: "2026-12-10T11:30:00+05:30" });
+      store.createInterview({ ...namesake, candidate: "Arun Ray", candidateId: "ar-12",
+        panelist: "Lila Bose", startsAt: "2026-12-10T15:30:00+05:30" });
       const beforeCancel = store.snapshot();
+      const unrelated = await t.send("Cancel only ks-84's case study. That one only.");
+      unrelated.notCalledTool("change_interview");
+      unrelated.notEvent("interaction.opened");
+      t.check(store.snapshot(), equals(beforeCancel));
       const excluded = await t.send("Cancel only ks-84's case study. Do not change ks-41.");
       excluded.notCalledTool("change_interview");
       excluded.notEvent("interaction.opened");

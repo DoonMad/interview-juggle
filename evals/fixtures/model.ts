@@ -6,6 +6,8 @@ const mistakenReferences = new Map([
   ["Book Nila for a follow-up interview", "follow-up"],
   ["Schedule backend sde-2 for Asha with Ravi", "sde-2"],
   ["Book Asha, ID missing", "missing"],
+  ["Book Asha, ID will follow", "will"],
+  ["Book Asha, ID to be confirmed", "to"],
 ]);
 
 // This module replaces the provider only inside the isolated offline verification app.
@@ -26,7 +28,8 @@ export const modelSettings = {
     if (lastUserMessage?.startsWith("Cancel only ks-84's case study.")) {
       // Deliberately pick the excluded namesake. Use a real round and revision
       // from the isolated fixture so stale-booking checks cannot mask the bug.
-      const candidateId = lastUserMessage.includes("Do not change ks-41") ? "ks-41" : "ks-84";
+      const candidateId = lastUserMessage.endsWith("That one only.") ? "ar-12" :
+        lastUserMessage.includes("Do not change ks-41") ? "ks-41" : "ks-84";
       const store = openStore({ filename: process.env.RECRUITER_DB });
       try {
         const round = store.brief(candidateId).interviews[0];

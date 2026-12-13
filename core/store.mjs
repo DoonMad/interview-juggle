@@ -182,6 +182,7 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
       if (!target) return null;
       return {
         candidateId: target.candidateId, candidate: target.candidate, role: target.role,
+        rosterIds: [...new Set(all.map(item => item.candidateId))],
         sameNameIds: [...new Set(all.filter(item => key(item.candidate) === key(target.candidate)).map(item => item.candidateId))],
       };
     },

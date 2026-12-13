@@ -16,6 +16,9 @@ test('only the requested namesake is eligible, even if both references occur', (
     assert.deepEqual(targets(prompt), [], prompt);
   }
   assert.equal(selectedCandidate('Do not move ks-41.', { candidateId: 'ks-41', sameNameIds: ['ks-41'] }), false);
+  const other = {candidateId: 'ar-12', sameNameIds: ['ar-12'], rosterIds: ['ar-12', ...sameNameIds]};
+  assert.equal(selectedCandidate("Cancel only ks-84's case study.", other), false);
+  assert.equal(selectedCandidate('Move ar-12, not ks-41', other), true);
 });
 
 test('new candidate references require a label or an identifiable code alongside the name', () => {
@@ -24,6 +27,7 @@ test('new candidate references require a label or an identifiable code alongside
     ['Book Asha, sde-2, on Tuesday', 'sde-2'], ['ID is missing', 'missing'], ['ID is trial-17', 'is'],
     ['ID trial-170', 'trial-17'], ['ID abc or ID def', 'abc'], ['Use ID ks-84. Not ID ks-41', 'ks-41'],
     ['Book Nila (ip-93) with Asha', 'ip-93'],
+    ['ID to be confirmed', 'to'], ['ID will follow', 'will'], ['ID N/A', 'n'],
   ]) assert.equal(suppliedId(text, id, 'Asha'), false, text);
   for (const [text, id, name] of [
     ['Book new candidate Om Ray, om-55, Backend SDE-2', 'om-55', 'Om Ray'],
