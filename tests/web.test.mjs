@@ -330,3 +330,17 @@ test('logistics questions keep the owner, evidence boundary and recorded dates',
     }
   }
 })
+test('internal print view keeps attribution and excludes private notes, logistics and unrelated records', async t => {
+  const {get,post} = await setup(t)
+  const interviewId = 'i-rohit'
+  assert.equal((await post('/api/recruiter-note',{interviewId,text:'Private reminder 992'})).status,200)
+  assert.equal((await post('/api/feedback',{interviewId,panelist:'Arjun Mehta',text:'<script>unsafe()</script>'})).status,200)
+  const response = await get('/manager/rohit')
+  assert.equal(response.status,200)
+  const html = await response.text()
+  for (const fragment of ['Neha Singh','Arjun Mehta','concurrency','&lt;script&gt;unsafe()','good guy']) assert.ok(html.includes(fragment))
+  assert.doesNotMatch(html,/Private reminder|Imran Shaikh|<script>unsafe/)
+  assert.equal((await get('/manager/unknown-999')).status,404)
+  assert.equal((await get('/print.js')).status,200)
+  assert.doesNotMatch(await (await get('/manager/imran')).text(), /link not working|kal kar sakte/i)
+})

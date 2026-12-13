@@ -4,8 +4,10 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { openRecruiterStore } from '../core/store.mjs'
 import { askForEvidenceGaps, openEveClient } from './eve.mjs'
+import { managerPage } from './manager.mjs'
 
 const files = new Map([
+  ['/print.js', ['print.js', 'text/javascript; charset=utf-8']],
   ['/coach.js', ['coach.js', 'text/javascript; charset=utf-8']],
   ['/insights.js', ['insights.js', 'text/javascript; charset=utf-8']],
   ...['coach','assessment','fixtures'].map(name => ['/core/' + name + '.mjs',
@@ -80,6 +82,12 @@ export function createRecruiterServer(store, { eve = null } = {}) {
         return res.end(contents)
       }
       if (req.method === 'GET' && path === '/api/snapshot') return json(200, { ...store.snapshot(), eveEnabled: !!eve })
+      const report = /^\/manager\/([\w-]{1,100})$/.exec(path)
+      if (req.method === 'GET' && report) {
+        const html = managerPage(store.brief(report[1]))
+        res.writeHead(200, {'content-type':'text/html; charset=utf-8','referrer-policy':'no-referrer'})
+        return res.end(html)
+      }
       const brief = /^\/api\/brief\/([\w-]{1,100})$/.exec(path)
       if (req.method === 'GET' && brief) {
         return json(200, {...store.brief(brief[1]), recruiterNotes:store.recruiterNotes(brief[1])})

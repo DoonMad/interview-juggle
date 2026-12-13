@@ -139,6 +139,8 @@ function briefBody(b, selected, interviewId) {
   const risk = b.risks.find(r => r.interviewId === interviewId && (!selected || r.id === selected.id))
   const others = b.risks.filter(r => r !== risk)
   return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p>' +
+    '<a class="secondary report-link" target="_blank" rel="noopener noreferrer" href="/manager/' +
+    encodeURIComponent(b.candidateId) + '">Open printable manager brief ↗</a>' +
     '<h3>Interview history</h3><ul class="history">' + [...b.interviews].reverse().map(i =>
       '<li><div class="eyebrow">' + esc(slot(i) + ' · ' + roundStatus(i)) + '</div><strong>' + esc(i.round) +
       '</strong><small>' + esc(i.panelists.join(', ')) + '</small>' + (i.feedback.map(f =>
