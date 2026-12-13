@@ -1,5 +1,9 @@
 # Apoorva's handover
 
+## Local launch
+
+From the project folder run `npm run start:local`. Wait for Ready before opening http://127.0.0.1:4173. Allow several minutes on a cold machine. Run `npm run stop:local` in another terminal to close the three services. See [rehearsal steps](README.md#rehearse-the-demo). The local .env is private. Use the manager brief to verify chat claims, especially Neha's technical screen versus Arjun's technical round.
+
 ## 13 December · Scheduling safeguards
 
 Rehearse “Cancel only ks-84's case study. Do not change ks-41.” with the two fictional Kavya Sen records in the offline evaluation. Verify the candidate, round and IST time before approval. If an ID is unclear, repeat it as “ID ks-84”. Reference checks are text rules and may need clarification. Both archives include the reference tests. Abdul owns incoming English and Hinglish extraction in #22. Keep candidate delivery simulated for the demo.
