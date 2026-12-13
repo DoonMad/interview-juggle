@@ -203,7 +203,8 @@ function signalBody(r) {
     : '<button class="primary" data-propose="' + esc(r.id) + '">' + label + ' <span>→</span></button>'
   return '<h3>' + esc(r.title) + '</h3><p>' + esc(r.reason) + '</p><h3>Evidence</h3>' +
     evidence(r.evidence) + '<div class="next"><div><div class="eyebrow">Next action · ' +
-    esc(r.owner) + '</div><p>' + esc(r.nextStep) + '</p></div>' + button + '</div>'
+    esc(r.owner) + '</div><p>' + esc(r.nextStep) + '</p></div>' + button + '</div>' +
+    (r.messageVersion ? '<button class="secondary" data-resolve-message="' + esc(r.id) + '">Mark message resolved</button>' : '')
 }
 function editable(i) {
   return i?.source === 'manual' && !i.calendar && i.status === 'scheduled' && Date.parse(i.startsAt) > Date.parse(data.now)
@@ -538,7 +539,22 @@ assistant.addEventListener('click', async e => {
 async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
+  if (b.dataset.resolveMessage) {
+    const risk = data.risks.find(r => r.id === b.dataset.resolveMessage)
+    if (!risk?.messageVersion || !confirm('Close this message risk and retire pending drafts? Other recorded risks may still apply.')) return
+    busy = true
+    try {
+      await api('/api/resolve-incoming',{interviewId:risk.interviewId,kind:risk.kind,version:risk.messageVersion})
+      await refresh()
+      showNotice('Message resolved. No reply was sent.')
+    } finally { busy = false }
+    return
+  }
   if (b.hasAttribute('data-incoming')) {
+    if (workspace.querySelector('#note-form textarea[readonly]')) {
+      showNotice('Finish dictation before reviewing a message.',true)
+      return
+    }
     const { reviewMessage } = await import('./incoming.js')
     const { interview } = selection()
     if (!interview) return
@@ -557,6 +573,30 @@ async function handleClick(e) {
         notes.outerHTML = privateNotes(interview)
         workspace.querySelector('.recruiter-notes textarea').value = draft
       }
+    }, async updated => {
+      const snapshot = await api('/api/snapshot')
+      const kinds = updated.map(k => k === 'offer' ? 'offer-deadline' : 'candidate-message')
+      const target = snapshot.risks.find(r => r.interviewId === interview.id && kinds.includes(r.kind))
+      if (!target) { showNotice('No new risks. This message may already be recorded.'); return }
+      const draft = workspace.querySelector('#recruiter-note-form textarea')?.value ||
+        workspace.querySelector('#note-form textarea')?.value
+      if (draft) {
+        data = snapshot
+        const lane = workspace.querySelector('.lane')
+        if (view === 'queue' && lane) lane.outerHTML = signalList()
+        showNotice('Risks updated. Save your unsaved notes before reopening the queue.')
+        return
+      }
+      data = snapshot
+      view = 'queue'
+      severity = 'all'
+      selectedRiskId = target.id
+      detailOpen = true
+      detailTab = 'signal'
+      briefRequest++
+      render()
+      focusDetail()
+      showNotice('Risk queue updated for ' + interview.candidate + '. Check the evidence before preparing a reply.')
     })
     return
   }

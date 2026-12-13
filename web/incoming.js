@@ -5,7 +5,7 @@ const labels = {
   withdrawal: ['Possible withdrawal', 'Confirm the candidate’s intent before changing any round.']
 }
 
-export function reviewMessage(interview, now, api, move, saved) {
+export function reviewMessage(interview, now, api, move, saved, tracked) {
   const dialog = document.createElement('dialog')
   dialog.id = 'incoming'
   dialog.setAttribute('aria-labelledby','incoming-title')
@@ -16,7 +16,7 @@ export function reviewMessage(interview, now, api, move, saved) {
     <form><label>Received · IST<input name="stamp" type="datetime-local" required></label>
     <label>Message in English or Hinglish<textarea autofocus required name="message" rows="4" maxlength="4000"
       placeholder="Paste the candidate’s message here"></textarea></label>
-    <small>Check the sender and round. Nothing is sent or changed automatically.</small>
+    <small>Check the sender and round. Analysis is private until you record a message.</small>
     <button class="primary">Analyse message</button></form>
     <div role="status" aria-live="polite"></div><section class="findings"></section>`
   document.body.append(dialog)
@@ -69,7 +69,19 @@ export function reviewMessage(interview, now, api, move, saved) {
         for (const q of questions) add(result,'p',q)
       }
       if (!signals.length) return
+      add(result,'small','Recording shares the quoted evidence with Eve and the manager brief. Risks update automatically. No message is sent or slot changed.')
       const actions = add(result,'div','','dialog-buttons')
+      if (interview.status !== 'cancelled') {
+        add(actions,'button','Record message & update queue','primary').onclick = async () => {
+          lock(true)
+          try {
+            const {updated} = await api('/api/record-incoming',{interviewId:interview.id,
+              candidateId:interview.candidateId,text,receivedAt:stamp + '+05:30'})
+            await tracked(updated)
+            dialog.close()
+          } catch (err) { status.textContent = err.message; lock(false) }
+        }
+      }
       const change = signals.find(s => s.kind === 'reschedule')
       if (move && change && !signals.some(s => s.kind === 'withdrawal')) {
         add(actions,'button','Review new slot','secondary').onclick = () => {
@@ -81,7 +93,7 @@ export function reviewMessage(interview, now, api, move, saved) {
         ...signals.map(s => labels[s.kind][0] + (s.date ? ' · ' + s.date : '') + ' — “' + s.quote + '”'),
         ...questions].join('\n')
       if (note.length > 2000) add(result,'small','Evidence exceeds the private note limit. Shorten the input to save.')
-      else add(actions,'button','Save evidence privately','primary').onclick = async () => {
+      else add(actions,'button','Save evidence privately','secondary').onclick = async () => {
         lock(true)
         try {
           await api('/api/recruiter-note',{interviewId:interview.id,text:note})

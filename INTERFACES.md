@@ -1,5 +1,7 @@
 # Shared interfaces
 
+POST /api/record-incoming with interviewId, candidateId, text and receivedAt (ISO with offset). Eve’s record_incoming uses the same store behind approval. The server extracts evidence and retains the latest quote per kind. Identical repeats do nothing. Conflicting same-time evidence and older replacements return 409. POST /api/resolve-incoming with interviewId, kind and version from the risk’s messageVersion. Changes invalidate pending approvals. Resolve risks explicitly. Independent deadlines remain in effect.
+
 The Eve tool also returns a display-ready `summary` with the weekday computed from the resolved date, the original evidence and a reminder that no action was taken.
 
 `POST /api/incoming` accepts only `{text,receivedAt}` with 1–4000 characters and a receipt timestamp like `2026-12-09T17:30+05:30`. Eve’s `review_incoming` accepts ISO timestamps with an offset. Both use `extractIncoming` and return `{signals:[{kind,quote,date}],questions}`. Quotes are untrusted text. Dates are IST calendar dates or null. Neither route selects a candidate or changes state. Private notes and scheduling use separate APIs.
