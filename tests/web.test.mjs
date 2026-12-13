@@ -344,3 +344,12 @@ test('internal print view keeps attribution and excludes private notes, logistic
   assert.equal((await get('/print.js')).status,200)
   assert.doesNotMatch(await (await get('/manager/imran')).text(), /link not working|kal kar sakte/i)
 })
+test('chat requires the local origin, bounded prompts and a connected runtime', async t => {
+  const {post,get} = await setup(t)
+  const body = {candidateId:'rohit',message:'What needs clarification?'}
+  assert.equal((await get('/voice.js')).status,200)
+  assert.equal((await post('/api/chat',body,{origin:'https://other.example'})).status,403)
+  assert.equal((await post('/api/chat',{...body,message:'x'.repeat(201)})).status,400)
+  assert.equal((await post('/api/chat',{...body,approve:true})).status,400)
+  assert.equal((await post('/api/chat',body)).status,503)
+})

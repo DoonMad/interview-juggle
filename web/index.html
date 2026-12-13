@@ -21,10 +21,21 @@
     <div class="profile"><b class="avatar">R</b><div><strong>Recruiter</strong><small>Workspace · IST</small></div></div>
   </header>
   <main id="main" tabindex="-1">
+    <button id="calendar-refresh" class="secondary" hidden>Calendar updated · Refresh tracker</button>
     <div id="feedback-message" role="status" aria-live="polite"></div>
     <div id="workspace"><p>Loading recruiter workspace…</p></div>
   </main>
   <noscript>This workspace needs JavaScript to display interviews and review drafts.</noscript>
+  <dialog id="chat" aria-labelledby="chat-title">
+    <div class="dialog-head"><span class="eyebrow">Eve · Internal chat</span><button class="close" aria-label="Close chat" data-end-chat>×</button></div>
+    <h2 id="chat-title"></h2>
+    <p class="muted">Read-only · Check answers against the brief. No private recruiter notes are included automatically.</p>
+    <div id="messages" role="log" aria-live="polite"></div>
+    <div class="prompts"><button class="secondary" data-prompt>What is still unclear?</button><button class="secondary" data-prompt="Summarize the recorded observations by round and panelist. Which evidence is missing? Leave the decision to the manager.">Compare the rounds</button></div>
+    <form id="chat-form"><label>Ask about this candidate<input name="message" maxlength="200" required autocomplete="off" autofocus></label><button class="primary">Ask Eve</button></form>
+    <small id="chat-status" role="status"></small>
+    <button class="secondary" data-end-chat>Return to review</button>
+  </dialog>
   <dialog id="assistant" aria-labelledby="assistant-title">
     <div class="dialog-head"><span class="eyebrow">Recruiter assistant</span><button class="close" aria-label="Close assistant" data-exit>×</button></div>
     <h2 id="assistant-title">What needs attention?</h2>

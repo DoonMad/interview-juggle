@@ -5,8 +5,10 @@ import { pathToFileURL } from 'node:url'
 import { openRecruiterStore } from '../core/store.mjs'
 import { askForEvidenceGaps, openEveClient } from './eve.mjs'
 import { managerPage } from './manager.mjs'
+import { conversations } from './chat.mjs'
 
 const files = new Map([
+  ['/voice.js', ['voice.js', 'text/javascript; charset=utf-8']],
   ['/print.js', ['print.js', 'text/javascript; charset=utf-8']],
   ['/coach.js', ['coach.js', 'text/javascript; charset=utf-8']],
   ['/insights.js', ['insights.js', 'text/javascript; charset=utf-8']],
@@ -58,7 +60,8 @@ async function readInput(req, keys, optional = []) {
 }
 
 export function createRecruiterServer(store, { eve = null } = {}) {
-  return createServer(async (req, res) => {
+  const chat = conversations(eve,store)
+  const server = createServer(async (req, res) => {
     res.setHeader('cache-control', 'no-store')
     res.setHeader('x-content-type-options', 'nosniff')
     res.setHeader('content-security-policy', "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
@@ -92,9 +95,14 @@ export function createRecruiterServer(store, { eve = null } = {}) {
       if (req.method === 'GET' && brief) {
         return json(200, {...store.brief(brief[1]), recruiterNotes:store.recruiterNotes(brief[1])})
       }
-      if (Object.hasOwn(mutations, path) || path === '/api/ask-eve') {
+      if (Object.hasOwn(mutations, path) || ['/api/ask-eve','/api/chat','/api/chat/end'].includes(path)) {
         if (req.method !== 'POST') throw badRequest('Use POST.', 405)
         if (req.headers.origin !== origin) throw badRequest('Open the local recruiter workspace to make changes.', 403)
+        if (path === '/api/chat') return json(200, await chat.ask(await readInput(req,['candidateId','message'],['threadId'])))
+        if (path === '/api/chat/end') {
+          chat.end((await readInput(req,['threadId'])).threadId)
+          return json(200,{closed:true})
+        }
         if (path === '/api/ask-eve') {
           const { candidateId, riskId } = await readInput(req, ['candidateId'], ['riskId'])
           if (!/^[a-z0-9-]{1,100}$/.test(candidateId)) throw badRequest('Invalid candidate ID.')
@@ -117,6 +125,8 @@ export function createRecruiterServer(store, { eve = null } = {}) {
       json(status, { error: status === 500 ? 'The workspace could not complete this request.' : err.message })
     }
   })
+  server.on('close',chat.shutdown)
+  return server
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

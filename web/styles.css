@@ -65,6 +65,21 @@ main { margin: auto; max-width: 1490px; padding: 0 clamp(16px, 3.3vw, 48px) 48px
   #report article,#report li { break-inside:avoid }
 }
 #coach:empty { display:none }
+#calendar-refresh[hidden] { display:none }
+#calendar-refresh { margin-top:12px; border-color:#718b41 }
+#messages { max-height:36vh; overflow:auto; margin:14px 0 }
+#messages p { padding:12px 14px; margin:8px 0; width:93%; border-radius:12px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.5 }
+#messages .recruiter { margin-left:auto; background:var(--ink); color:white }
+#messages .eve { background:var(--well); border-left:3px solid #648326 }
+#messages .record { background:#e4efd6; font-size:13px }
+#chat-status { display:block; margin:12px 0; color:var(--muted) }
+#chat-title { overflow-wrap:anywhere }
+#chat-form label { min-width:0 }
+#chat-form button { width:100% }
+.voice { padding:12px; background:var(--well); border-radius:8px; overflow-wrap:anywhere }
+.voice select { flex:1; min-width:135px }
+.voice small { display:block; line-height:1.5 }
+.voice [data-voice-status]:empty { display:none }
 .feedback-coach { padding:14px; background:#fff2d8; border-radius:8px; overflow-wrap:anywhere }
 #coach[data-status=usable] .feedback-coach { background:#e4efd6 }
 #coach .feedback-coach h3 { margin:0 0 6px; font-size:15px }
