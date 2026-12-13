@@ -25,6 +25,7 @@ const files = [
 ];
 
 if (pilot) files.push(
+  '.env.example','scripts/local.mjs','scripts/start-local-model.ps1','tests/local.test.mjs',
   'scripts/watch-calendar.mjs','tests/recruiter-tools.test.mjs',
   'web/voice.js','web/chat.mjs',
   'web/manager.mjs','web/print.js',
@@ -51,6 +52,8 @@ try {
   copyFileSync(join(project, pilot ? 'PILOT.md' : 'SUBMISSION.md'), join(bundle, 'README.md'));
   const manifest = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
   if (!pilot) {
+    delete manifest.scripts['start:local'];
+    delete manifest.scripts['stop:local'];
     delete manifest.scripts.demo;
     delete manifest.scripts['demo:ai'];
     delete manifest.scripts.pilot;

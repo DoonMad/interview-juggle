@@ -4,6 +4,41 @@ Priyanka is running 30 interviews this week. A calendar says a panelist is free,
 
 ![Recruiter reviewing the Wednesday risk queue](web/preview.png)
 
+## Start the complete app on Windows x64
+
+Run `npm run start:local` at the project root. Open the URL printed after **Ready**, normally http://127.0.0.1:4173. Keep the terminal open. Use Ctrl+C or run `npm run stop:local` from another terminal in this folder. Close any previous manual servers first. The launcher only controls its own children.
+
+On a fresh checkout with a Vulkan-compatible GPU, install Node 26 and run these PowerShell commands once. The model download is about 2.5 GB.
+
+```powershell
+npm ci
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+.\scripts\start-local-model.ps1 -PrepareOnly
+```
+
+If your default Node is 25, the launcher can use Node 26.15.0 from npm's offline cache. Populate it once with `npm exec --yes --package=node@26.15.0 -- node -v`. No system PATH change is needed.
+
+The launcher reads the ignored `.env` on startup. Existing shell variables take priority. Restart after editing. Use a new `RECRUITER_DB=.local/rehearsal.sqlite` for fresh demo records. To start empty, set `RECRUITER_MODE=pilot` and choose a different new file. Keep the model, Eve and dashboard on distinct loopback ports. Local inference requires no credentials. Run live calendar monitoring separately.
+
+If you already started the trusted local Qwen server manually, use `npm run start:local -- --reuse-model` to share it. This option checks its model alias and health and leaves that server running at shutdown.
+
+## Rehearse the demo
+
+Use a new demo database for a repeatable Wednesday, 9 December 2026. All changes persist. Avoid using real candidate data.
+
+| Try this | Check the result |
+| --- | --- |
+| Open the morning queue and inspect Imran | Find the evidence behind the link concern and the proposed next step. |
+| Open Rohit's printable manager brief | Compare Neha's 2/5 concurrency observation with Arjun's recommendation. Check the names and rounds against both quotes. |
+| Use Ask Eve and Chat with Eve | Ask what evidence is missing. Inspect the source. An unusable model response can fall back to the tracker. |
+| Prepare a draft and reject it | Check recipient and wording. Verify no simulated delivery was recorded. Approve another draft and check the action log. |
+| In Interviews, create a future round and try another with the same panelist and time | The second booking should be blocked. Reschedule the original, refresh, cancel it and verify the status. |
+| Log a past round and open Record panel feedback | Try “good guy”, then “Solved the queue problem but missed the concurrent update race.” Compare coaching and save the revised note. |
+| Try Dictate feedback in a supported browser | Allow the microphone only for fictional speech. Check the transcript before saving. Typing remains available if access is denied. |
+| Open Insights | Expand a panelist and inspect the underlying sample size before interpreting a pattern. |
+
+The dashboard's interview form writes to the local tracker directly. The agent's scheduling tools use their own approval prompts. Run `npm run eval:offline` on Node 26 to exercise approval, denial and stale-record checks with the scripted model.
+
 ## Run the recruiter workspace
 
 To start with an empty roster and the current clock, run `npm run pilot` on Node 26.x. See the [pilot walkthrough](PILOT.md) for scheduling, feedback, private notes and using Eve with the same data. Run `node scripts/package-agent.mjs --pilot` for the dashboard bundle. The default packager still produces the agent-only submission.
