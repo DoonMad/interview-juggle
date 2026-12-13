@@ -6,7 +6,8 @@ export function reviewRoute(request) {
   const instruction = header
     .replace(/\b(?:do not|don't|don’t|never|no|without|avoid|skip|mat)\s+(?:please\s+)?(?:save|record|store|log|book|schedule|reschedule|cancel|dispatch)\b/gi, '')
     .replace(/\b(?:save|record|store|log|book|schedule|reschedule|cancel|dispatch)\s+(?:mat|nahi|nahin|nhi)\b/gi, '');
-  const pasted = body.some(line => /^\s*[^|\n]+\|[^|\n]+\|[^|\n]+/.test(line)) &&
+  const pasted = !/\b(?:candidate message|message from (?:a |the )?candidate|review_incoming)\b/i.test(header) &&
+    body.some(line => /^\s*[^|\n]+\|[^|\n]+\|[^|\n]+/.test(line)) &&
     /\b(?:review|check|compare|notes?|feedback|debrief|scorecard|panel|pooch\w*|sawaal)\b/i.test(header) &&
     !/\b(?:save|record|store|log|book|schedule|reschedule|cancel|dispatch)\b/i.test(instruction);
   const second = /\b(?:(?:second|independent|another|2nd)\s+(?:review|opinion|look|check|reviewer)|feedback[_ ]reviewer|doosr[ai]\s+(?:rai|review)|double[- ]check with)\b/i.test(instruction) &&

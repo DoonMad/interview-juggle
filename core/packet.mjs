@@ -33,7 +33,7 @@ export function packetReview(request) {
     clarify_conflict:topic
       ? ['The assessment of ' + topic + ' is contradictory.', 'Did you assess ' + topic + ' in this round?']
       : ['The note gives conflicting next steps.', 'Which recommendation stands for this round?'],
-    unassessed:[topic + ' was not assessed.', 'Who will assess ' + topic + '?'],
+    unassessed:['The panelist did not assess ' + topic + '.', 'Who will assess ' + topic + '?'],
     unresolved_concern:['The later go-ahead leaves an earlier concern open.', topic
       ? 'What did you observe about ' + topic + ', if assessed?' : 'What specific example did you observe in this round?'],
     needs_detail:['No specific observation is recorded.', 'What is one example of what the candidate did during the task?'],

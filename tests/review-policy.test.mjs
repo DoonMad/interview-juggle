@@ -141,6 +141,7 @@ test('attributed review packets offer no tracker actions and cannot request thei
   assert.deepEqual(reviewRoute('Review this without a second opinion.' + packet), {pasted:true,second:false});
   assert.deepEqual(reviewRoute('Save the following note.' + packet), {pasted:false,second:false});
   assert.deepEqual(reviewRoute('Review the stored feedback for ID demo.'), {pasted:false,second:false});
+  assert.equal(reviewRoute('Review this candidate message received today' + packet).pasted, false);
   assert.deepEqual(reviewRoute('Check my morning queue'), {pasted:false,second:false});
 });
 

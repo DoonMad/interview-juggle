@@ -94,5 +94,5 @@ export async function reviewStep(ctx: DynamicContext) {
   const done = new Set(current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
     part.type === "tool-result" && ["text", "json"].includes(part.output.type) ? [part.toolName] : [])));
   return { ...reviewRoute(request), request, loaded: done.has("eve__skill"),
-    packet: done.has("review_packet"), delegated: done.has("second_review") };
+    brief: done.has("candidate_brief"), packet: done.has("review_packet"), delegated: done.has("second_review") };
 }
