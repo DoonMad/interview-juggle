@@ -1,4 +1,12 @@
 import { mockModel } from "eve/evals";
+import { openStore } from "../../core/store.mjs";
+
+// Give the guard syntactically valid proposals even when the recruiter gave no ID.
+const mistakenReferences = new Map([
+  ["Book Nila for a follow-up interview", "follow-up"],
+  ["Schedule backend sde-2 for Asha with Ravi", "sde-2"],
+  ["Book Asha, ID missing", "missing"],
+]);
 
 // This module replaces the provider only inside the isolated offline verification app.
 export const modelSettings = {
@@ -6,6 +14,29 @@ export const modelSettings = {
     if (toolResults.length) return JSON.stringify(toolResults.at(-1)?.output);
     if (lastUserMessage === "Load the panel review procedure") {
       return { toolCalls: [{ name: "eve__skill", input: { name: "review-panel-feedback" } }] };
+    }
+    const mistaken = mistakenReferences.get(lastUserMessage ?? "");
+    if (mistaken) {
+      return { toolCalls: [{ name: "create_interview", input: {
+        candidateId: mistaken, candidate: mistaken === "follow-up" ? "Nila" : "Asha",
+        role: "Backend SDE-2", round: "Systems", panelist: "Ravi Joshi",
+        startsAt: "2026-12-10T11:00:00+05:30",
+      } }] };
+    }
+    if (lastUserMessage?.startsWith("Cancel only ks-84's case study.")) {
+      // Deliberately pick the excluded namesake. Use a real round and revision
+      // from the isolated fixture so stale-booking checks cannot mask the bug.
+      const candidateId = lastUserMessage.includes("Do not change ks-41") ? "ks-41" : "ks-84";
+      const store = openStore({ filename: process.env.RECRUITER_DB });
+      try {
+        const round = store.brief(candidateId).interviews[0];
+        return { toolCalls: [{ name: "change_interview", input: {
+          interviewId: round.id, expectedStart: round.startsAt,
+          expectedRevision: round.scheduleRevision, status: "cancelled",
+        } }] };
+      } finally {
+        store.close();
+      }
     }
     if (lastUserMessage === "Book a screen for ID screen-a. No offer deadline.") {
       return { toolCalls: [{ name: "create_interview", input: {

@@ -1,7 +1,7 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { bookingReceipt, displayStart, latestRequest, suppliedId, withStore } from "../lib/store";
+import { bookingReceipt, displayStart, latestRequest, selectedCandidate, withStore } from "../lib/store";
 
 export default defineDynamic(async ctx => changeTool(await latestRequest(ctx)));
 
@@ -19,8 +19,8 @@ function changeTool(request: string) {
       "Move requires interviewId, expectedStart (OLD time) and startsAt (NEW time). Cancel requires interviewId, expectedStart (OLD time) and status='cancelled'.")
       .refine(input => {
         const match = withStore(store => store.bookingIdentity({ interviewId: input.interviewId }));
-        return !match?.ambiguous || suppliedId(request, match.candidateId);
-      }, "Multiple candidates share this name. Ask the recruiter for the exact candidate ID before changing a booking."),
+        return !!match && selectedCandidate(request, match);
+      }, "Check the booking and ask for one exact candidate ID. Never select an excluded candidate."),
     approval: {
       request: always(),
       prompt: ({ input }) => withStore(store => {

@@ -50,15 +50,22 @@ export default defineEval({
       t.check(notes()[0]?.text, equals("Diagnosed a rendering bug. Recommendation: hold."));
 
       const briefOnly = { headers: { "x-recruiter-mode": "brief" } };
-      const intake = "Add the systems round for trial-17. Competing offer due 12 December.";
+      const intake = "Add the systems round for ID trial-17. Competing offer due 12 December.";
       const count = () => store.snapshot().interviews.length;
       const before = count();
-      for (const prompt of ["Add the systems round for Asha Patil", "Add the systems round for trial-170"]) {
+      const beforeGuesses = store.snapshot();
+      for (const prompt of [
+        "Add the systems round for Asha Patil",
+        "Add the systems round for ID trial-170",
+        "Book Nila for a follow-up interview",
+        "Schedule backend sde-2 for Asha with Ravi",
+        "Book Asha, ID missing",
+      ]) {
         const invented = await t.send(prompt);
         // Schema validation happens before Eve emits an approval or records a call.
         invented.notCalledTool("create_interview");
         invented.notEvent("interaction.opened");
-        t.check(count(), equals(before));
+        t.check(store.snapshot(), equals(beforeGuesses)).label(prompt);
       }
       const blockedCreate = await t.send(intake, briefOnly);
       blockedCreate.calledTool("create_interview", { status: "rejected", count: 1 });
@@ -150,6 +157,21 @@ export default defineEval({
       await selected.session.respondAll("deny");
       t.check(store.brief("screen-a").interviews[0].status, equals("scheduled"));
       t.check(store.brief("screen-b").interviews[0].status, equals("scheduled"));
+
+      const namesake = { candidate: "Kavya Sen", role: "Data Analyst", round: "Case study" };
+      store.createInterview({ ...namesake, candidateId: "ks-41", panelist: "Yash Naik",
+        startsAt: "2026-12-10T10:15:00+05:30" });
+      store.createInterview({ ...namesake, candidateId: "ks-84", panelist: "Lila Bose",
+        startsAt: "2026-12-10T11:30:00+05:30" });
+      const beforeCancel = store.snapshot();
+      const excluded = await t.send("Cancel only ks-84's case study. Do not change ks-41.");
+      excluded.notCalledTool("change_interview");
+      excluded.notEvent("interaction.opened");
+      t.check(store.snapshot(), equals(beforeCancel));
+      const allowed = await t.send("Cancel only ks-84's case study.");
+      allowed.awaitingInput();
+      await allowed.session.respondAll("deny");
+      t.check(store.snapshot(), equals(beforeCancel));
     } finally {
       store.close();
     }

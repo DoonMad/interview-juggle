@@ -37,10 +37,43 @@ export async function latestRequest(ctx: DynamicContext) {
   return requests.at(-1) ?? "";
 }
 
-export function suppliedId(text: string, id: string) {
-  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) return false;
-  const token = new RegExp("(?<![\\p{L}\\p{N}_-])" + id + "(?![\\p{L}\\p{N}_-])", "u");
-  const labelled = new RegExp("\\b(?:id|ref(?:erence)?)\\b\\s*(?:is\\s+|[:=#-]\\s*)?" + id + "(?![\\p{L}\\p{N}_-])", "iu");
-  return text.trim() === id || labelled.test(text) ||
-    (/[a-z]/.test(id) && /\d|[a-z]-[a-z]/.test(id) && token.test(text));
+// A mention in a negative clause is a veto, even if repeated elsewhere.
+// Keep the scope local so "3 nahi, 3:45" does not negate a preceding ID.
+function mention(text: string, id: string) {
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) return "absent";
+  const token = new RegExp("(?<![\\p{L}\\p{N}_-])" + id + "(?![\\p{L}\\p{N}_-])", "giu");
+  let found = false;
+  for (const hit of text.matchAll(token)) {
+    const before = text.slice(0, hit.index).split(/[.,;!?\n]|\b(?:but|instead|and then)\b/i).at(-1)!;
+    const after = text.slice(hit.index + id.length);
+    if (/\b(?:not|never|except|exclude|excluding|avoid|skip|don['’]t|no|mat|nahi)\b/i.test(before) ||
+        /\b(?:leave|keep)\s*$/i.test(before) ||
+        /^\s+(?:alone|unchanged|untouched|nahi|(?:ko\s+)?mat)\b/i.test(after)) return "excluded";
+    found = true;
+  }
+  return found ? "included" : "absent";
+}
+
+export function selectedCandidate(text: string, target: {candidateId: string, sameNameIds: string[]}) {
+  const selected = mention(text, target.candidateId);
+  if (selected === "excluded") return false;
+  if (target.sameNameIds.length === 1) return true;
+  return selected === "included" &&
+    !target.sameNameIds.some(other => other !== target.candidateId && mention(text, other) === "included");
+}
+
+// New references need an explicit label or a short code attached to the
+// candidate's full name. Unclear shorthand can be repeated as "ID <value>".
+export function suppliedId(text: string, id: string, candidate = "") {
+  if (mention(text, id) !== "included" ||
+      /^(?:is|missing|unknown|unavailable|pending|none|null|not|no|tbd|na|blank|needed|unspecified|undefined|absent|unassigned|n-a|not-available|not-provided)$/i.test(id)) return false;
+  const labelled = [...text.matchAll(/\b(?:id|ref(?:erence)?)\b\s*(?:is\b\s*)?[:=#]?\s*([a-z0-9][a-z0-9-]{0,63})(?![\p{L}\p{N}_-])/giu)];
+  if (labelled.length) return labelled.every(hit => hit[1].toLowerCase() === id);
+
+  if (!/^[a-z]{2,8}-\d+$/.test(id) || /^(?:sde|swe|l|round|level|stage|step)-/.test(id)) return false;
+  if (text.trim() === id) return true;
+  if (!candidate) return false;
+  const name = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("(?<![\\p{L}\\p{N}_-])" + name + "\\s*(?:\\(\\s*" + id +
+    "\\s*\\)|,\\s*" + id + "(?=\\s*(?:[,.;]|$)))", "iu").test(text);
 }

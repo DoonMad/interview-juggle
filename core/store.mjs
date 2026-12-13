@@ -182,7 +182,7 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
       if (!target) return null;
       return {
         candidateId: target.candidateId, candidate: target.candidate, role: target.role,
-        ambiguous: all.some(item => item.candidateId !== target.candidateId && key(item.candidate) === key(target.candidate)),
+        sameNameIds: [...new Set(all.filter(item => key(item.candidate) === key(target.candidate)).map(item => item.candidateId))],
       };
     },
     snapshot() {

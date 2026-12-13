@@ -1,7 +1,7 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { bookingReceipt, displayStart, latestRequest, suppliedId, withStore } from "../lib/store";
+import { bookingReceipt, displayStart, latestRequest, selectedCandidate, suppliedId, withStore } from "../lib/store";
 
 const label = z.string().min(1).max(100).refine(value =>
   !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value) && /[\p{L}\p{N}]/u.test(value),
@@ -24,9 +24,9 @@ function bookingTool(request: string) {
       offerDue: z.union([z.iso.date(), z.literal("")]).optional()
         .describe("Leave empty unless the recruiter explicitly gives a competing job offer deadline. Never infer it from the interview date."),
     }).refine(input => {
-      if (suppliedId(request, input.candidateId)) return true;
       const match = withStore(store => store.bookingIdentity({ candidateId: input.candidateId }));
-      return Boolean(match && !match.ambiguous && match.candidate === input.candidate && match.role === input.role);
+      if (!match) return suppliedId(request, input.candidateId, input.candidate);
+      return match.candidate === input.candidate && match.role === input.role && selectedCandidate(request, match);
     }, "Missing or ambiguous candidate reference. Ask for the exact candidate ID. Do not invent or retry it."),
     approval: {
       request: always(),
