@@ -1,3 +1,4 @@
+import independent from '../feedback/independent-29.json' with {type:'json'};
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import live from './live-cases.json' with {type:'json'};
@@ -72,5 +73,5 @@ for (const file of process.argv.slice(2)) {
     for (const version of ['original','revised']) {
       report(file + ' ' + version, holdout, results.filter(row => row.version === version));
     }
-  } else report(file, results[0].id.startsWith('transfer-') ? holdout : live, results);
+  } else report(file, results[0].id.startsWith('blind-') ? independent : results[0].id.startsWith('transfer-') ? holdout : live, results);
 }

@@ -1,3 +1,4 @@
+import independent from '../feedback/independent-29.json' with {type:'json'};
 import {Client} from 'eve/client';
 import holdout from '../feedback/transfer-holdout.json' with {type:'json'};
 import live from './live-cases.json' with {type:'json'};
@@ -6,8 +7,8 @@ const [, , port, ...ids] = process.argv;
 if (!/^\d+$/.test(port) || Number(port) < 1024 || Number(port) > 65535) {
   throw new Error('Pass the local demo Eve port, then optional case IDs.');
 }
-const cases = ids[0] === '--holdout' ? holdout : live;
-if (ids[0] === '--holdout') ids.shift();
+const cases = ids[0] === '--independent' ? independent : ids[0] === '--holdout' ? holdout : live;
+if (cases !== live) ids.shift();
 const client = new Client({baseUrl:'http://127.0.0.1:' + port, redirect:'error'});
 
 async function run(prompt) {
