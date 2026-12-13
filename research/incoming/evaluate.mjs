@@ -8,9 +8,11 @@ const counts = new Map();
 const failures = [];
 const ratio = (n,d) => d ? (100*n/d).toFixed(1)+'%' : 'n/a';
 let exact = 0;
-for (const language of ['english', 'hinglish']) {
-  const rows = JSON.parse(readFileSync(new URL('./'+language+'.json', import.meta.url), 'utf8'));
+const final = process.argv.includes('--final');
+for (const file of final ? ['final'] : ['english', 'hinglish']) {
+  const rows = JSON.parse(readFileSync(new URL('./'+file+'.json', import.meta.url), 'utf8'));
   for (const {id,text,receivedAt = '2026-12-09T09:00:00+05:30',expected} of rows) {
+    const language = final ? (id.startsWith('final-en-') ? 'english' : 'hinglish') : file;
     assert(!ids.has(id), id);
     ids.add(id);
     for (const item of expected) {
@@ -52,3 +54,5 @@ for (const [group,c] of counts) console.log(group, JSON.stringify({...c,
   precision:ratio(c.tp,c.tp+c.fp),recall:ratio(c.tp,c.tp+c.fn)}));
 console.log('Exact messages '+exact+'/'+ids.size+' (kinds, dates and anchors)');
 for (const {id,mistakes} of failures) console.log(id,mistakes.join(', '));
+
+if (failures.length && process.argv.includes('--check')) process.exitCode = 1;
