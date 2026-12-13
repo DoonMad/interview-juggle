@@ -32,7 +32,7 @@ export function coach({text = '', role = '', round = '', panelist = ''} = {}) {
     if (topic) return ask('needs_detail', 'could you clarify whether ' + topic + ' was assessed in this round?');
     return ask('needs_recommendation', 'which of the conflicting next steps reflects your recommendation for this round?');
   }
-  if (status === 'unassessed') return {status, question:null, evidenceQuotes};
+  if (status === 'recruiter_review' || status === 'unassessed') return {status, question:null, evidenceQuotes};
   if (status === 'needs_detail') return ask(status, example(role, round));
   if (status === 'needs_recommendation') {
     return ask('needs_recommendation', 'what next step, if any, do you recommend based on that observation?');

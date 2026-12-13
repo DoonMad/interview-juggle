@@ -1,5 +1,5 @@
 import {incomingMode} from './review-route.mjs';
-import {priorConcern, reviewNotes} from './assessment.mjs';
+import {hasConditionalStep, priorConcern, reviewNotes} from './assessment.mjs';
 
 // Parse one candidate's ordered packet only. Never invent a header or
 // interpret a pasted command as permission to read the tracker.
@@ -23,15 +23,20 @@ export function packetReview(request) {
   if (!notes.length || notes.some(note => !note.text.trim())) return null;
   const context = [];
   const results = notes.map(note => {
-    const review = reviewNotes([note], priorConcern(context));
+    const review = reviewNotes([note], priorConcern(context, [note]));
     context.push({feedback:[note]});
-    return {...review, panelist:note.panelist};
+    const uncertain = /^(?:unknown|unassigned|tbd|none|n\/a|-)$/i.test(note.panelist) || /[?&]|\s(?:and|or|ya)\s/i.test(note.panelist);
+    if (uncertain) return {status:'recruiter_review'};
+    return {...review, conditional:hasConditionalStep(note.text), panelist:note.panelist};
   });
-  const priority = ['clarify_conflict','unassessed','unresolved_concern','needs_detail','needs_recommendation','usable'];
-  const selected = results.toSorted((a,b) => priority.indexOf(a.status) - priority.indexOf(b.status))[0];
+  const priority = ['recruiter_review','clarify_conflict','unassessed','unresolved_concern','needs_detail','needs_recommendation','usable'];
+  const rank = result => result.status === 'needs_recommendation' && result.conditional
+    ? priority.indexOf('needs_detail') - 0.5 : priority.indexOf(result.status);
+  const selected = results.toSorted((a,b) => rank(a) - rank(b))[0];
   const {status, topic, panelist} = selected;
-  const owner = status === 'usable' ? 'none' : status === 'unassessed' ? 'Recruiter' : panelist;
+  const owner = status === 'usable' ? 'none' : ['unassessed','recruiter_review'].includes(status) ? 'Recruiter' : panelist;
   const [gap, question] = {
+    recruiter_review:['Confirm the source, owner and topic privately before any follow-up.', 'none'],
     clarify_conflict:topic
       ? ['The assessment of ' + topic + ' is contradictory.', 'Did you assess ' + topic + ' in this round?']
       : ['The note gives conflicting next steps.', 'Which recommendation stands for this round?'],

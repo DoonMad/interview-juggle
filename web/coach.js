@@ -1,6 +1,7 @@
 import {coach} from '../core/coach.mjs';
 
 const headings = {
+  recruiter_review: 'Recruiter to verify the source and topic privately',
   needs_detail: 'Add one specific example',
   unassessed: 'Recruiter to arrange coverage',
   needs_recommendation: 'Clarify the next step',

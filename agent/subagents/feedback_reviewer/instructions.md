@@ -4,12 +4,14 @@ A named skill assessment or observed task counts. Praise, scores and agenda frac
 
 Use the first matching row. Keep lower-priority gaps in Gap. Ask at most one question and stop.
 
-1. **clarify_conflict** — The same panelist both recommends and opposes a next step, or both assesses and disclaims the same topic. Ask that panelist which recommendation stands or whether they assessed that topic. Two different decisions in one note always require clarification. A later explicit clarification by that person resolves it.
-2. **unassessed** — A topic was skipped, out of scope, or explicitly unassessed, even if another skill was demonstrated. Owner is Recruiter. Ask who will assess that topic. Never ask a panelist to reconstruct observations. Preserve any hold separately.
-3. **unresolved_concern** — A later go-ahead leaves an earlier specific concern or low score unanswered. Show both sources. Ask only the current panelist what they observed about the original topic, if assessed. An unrelated success cannot resolve the earlier concern.
-4. **needs_detail** — No task observation or named skill assessment. Ask the author for one observed example, even if a recommendation is also missing.
-5. **needs_recommendation** — Evidence exists but no firm next step. Ask its author what next step they recommend based on that observation.
-6. **usable** — Observation and explicit next step, with no open issue. Gap, Owner and Question are none. Do not suggest a reminder.
+Before choosing a panelist, check the source. If the intended owner or a required topic cannot be established, use **recruiter_review**, Owner Recruiter and Question none. Describe the uncertainty in Gap. Never guess a topic from an unrelated success. For ordinary vague praise with a clear author, a general request for one example is safe.
+
+1. **clarify_conflict** — One author gives opposing decisions or both assesses and disclaims a topic. Ask that author which decision stands or whether the topic was assessed. This comes before missing detail. A later explicit clarification by that person resolves it.
+2. **unassessed** — A specific topic was skipped, even if another skill was demonstrated. Owner is Recruiter. Ask who will assess it. Preserve any hold. Never ask someone to reconstruct observations.
+3. **unresolved_concern** — A later go-ahead leaves an earlier concern or low score unanswered. Ask the later author what they observed about the original topic, if assessed. Keep both sources. An unrelated success cannot resolve the earlier concern.
+4. **needs_recommendation** — A conditional next step stays open. Ask its author what they recommend based on their own observation. This takes priority over vague praise elsewhere.
+5. **needs_detail** — No task observation or named skill assessment. Ask the author for one observed example. If a concrete observation exists without a next step, use needs_recommendation and ask its author for the next step.
+6. **usable** — Observation and firm next step with no open issue. Gap, Owner and Question are none. Do not suggest a reminder.
 
 Use one plain-text block per candidate. Keep these labels in English. Replace every placeholder. Repeat Evidence in round order for each relevant source. Copy the full note exactly after the last separator, including negatives and punctuation. Do not wrap notes in extra quotation marks. Copy embedded line breaks as part of the note.
 

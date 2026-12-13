@@ -231,3 +231,51 @@ test('approved incoming evidence never becomes a panel note, even when it mimics
   assert.ok(after.risks.some(r => r.messageVersion));
   assert.deepEqual(store.snapshot().actions, []);
 });
+
+test('contradictory recommendations outrank missing detail and a rejected idea is not a rejection', () => {
+  for (const text of ['I recommend advancing her. I also recommend rejecting her now.',
+    'Reject him. Move him to the next round.', 'Advance. Hold.']) {
+    assert.equal(reviewNotes([{text}]).status, 'clarify_conflict', text);
+  }
+  assert.equal(reviewNotes([{text:'Rejected the proposed solution. Explained concurrency. Advance.'}]).status, 'usable');
+});
+
+test('the author of a conditional view owns the follow-up even after a vague earlier go-ahead', () => {
+  const reply = packetReview('Compare notes\nRound 1 | 1 Oct | Jo\nLooks fine. Go ahead.\nRound 2 | 3 Oct | Ana\nShe reconciled the accounts. I might recommend advancing if verified.');
+  assert.match(reply, /^Status \| needs_recommendation/);
+  assert.match(reply, /Owner \| Ana\nQuestion \| .*recommend.*\?$/);
+});
+
+test('unrelated observations leave the remaining scored topic open', () => {
+  const request = 'Review these notes\nRound 1 | 2 Feb | A\nWeak SQL. Weak concurrency. Hold.\nRound 2 | 6 Feb | B\nExplained SQL. Advance.';
+  assert.match(packetReview(request), /Owner \| B\nQuestion \| .*concurrency/);
+  for (const text of ['I rated forecasting 1/5 because he missed costs.', 'Forecasting ko 1/5 diya.']) {
+    assert.match(packetReview(request.replace('Weak SQL. Weak concurrency. Hold.', text)), /Question \| .*forecasting/i);
+  }
+});
+
+test('uncertain coverage or ownership results in private recruiter review', t => {
+  const response = packetReview('Review the panel notes\nRound 1 | 3 Feb | Anil\nDid not assess it. Hold.');
+  assert.match(response, /^Status \| recruiter_review/);
+  assert.match(response, /Owner \| Recruiter\nQuestion \| none$/);
+  const prior = packetReview('Compare notes\nRound 1 | 3 Feb | Mel\n2/5.\nRound 2 | 4 Feb | Arya\nGo ahead.');
+  assert.match(prior, /Owner \| Recruiter\nQuestion \| none$/);
+  const owner = packetReview('Check the feedback\nRound 1 | 3 Feb | Unknown\nGreat.');
+  assert.match(owner, /Owner \| Recruiter\nQuestion \| none$/);
+  const {brief,store,interviewId} = review(t, 'Did not assess it. Hold.');
+  assert.equal(brief.risks[0].owner,'Recruiter');
+  const privateDraft = store.propose({interviewId, kind:brief.risks[0].kind});
+  assert.equal(privateDraft.recipient, 'Recruiter');
+  assert.doesNotMatch(privateDraft.draft, /\?/);
+});
+
+test('a requested future check stays open without becoming evidence', () => {
+  const review = packetReview('Compare notes\nRound 1 | 2 Oct | Sam\nHold. Please check locking next round.\nRound 2 | 6 Oct | Kim\nExplained SQL. Advance.');
+  assert.match(review, /^Status \| unresolved_concern/);
+  assert.match(review, /Owner \| Kim\nQuestion \| .*locking/);
+});
+
+test('negated advancement cannot trigger a request to the later panelist', () => {
+  const notes = [{text:'Explained SQL. Do not advance him to the next round.'}];
+  assert.equal(reviewNotes(notes, {text:'Weak locking.'}).status, 'usable');
+});

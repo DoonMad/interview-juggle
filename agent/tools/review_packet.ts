@@ -11,7 +11,7 @@ export default defineDynamic(async ctx => {
     availableInSubagents: false,
     inputSchema: z.strictObject({}),
     execute() {
-      return packetReview(request) ?? "No automatic match. Follow the skill on the original notes. Clarify any missing attribution or order.";
+      return packetReview(request) ?? "Recruiter review required. Ask for the missing or ambiguous author, round or order. Do not assign a follow-up or guess a topic.";
     },
   });
 });
