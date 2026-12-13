@@ -1,5 +1,9 @@
 # Apoorva's handover
 
+## 13 December · Coach, insights and review
+
+Abdul's #18 and #19 merged. Show the new coach under Record panel feedback, compare the attributed rounds in Rohit's printable manager brief, then expand an Insights card. A conflicting recommendation within one note remains an open question until clarified. The coach uses local text rules. The timing metric includes interview duration. The full dashboard is in the pilot ZIP. The agent ZIP is separate. Abdul has been asked to address the live scheduling preview errors in a separate PR.
+
 ## Overnight checkpoint · 12 December
 
 Abdul's reliability PR #13 is merged. Try Assistant → Who is waiting? → Imran → Inspect evidence. For a live question use Ask Eve next to a result. Search runs locally and the dashboard cannot execute model-proposed writes. Reschedule a future manual round to preview later weekday options. Availability comes from this roster only. Use fictional data. See issues #14 and #15 for Abdul's coach and insights work and #16 for integration.
