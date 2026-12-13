@@ -41,11 +41,13 @@ The helper passed all 29 pasted packets (9 original, 10 transfer, 10 independent
 - Transfer 02 added headings. Transfer 07 kept the question on estimation but returned `needs_detail` instead of `unresolved_concern`. Transfer 03, 05 and 10 failed around 60 seconds.
 - Blind 01 printed a tool call as text and 02 repeated skill instructions. Blind 03 and 05 failed around 60 seconds. An error receives no credit. The logs do not identify the cause of those errors.
 
-### Integration checks at `80784e0`
+### Integration checks through `cfa37f9`
 
 The later guard excludes inline panel feedback from the candidate-message tool and keeps quoted commands from initiating a stored lookup or delegation. A two-speaker regression has Asha and Neha mention each other. It checks the helper's exact names, dates, rounds and words. This guard was checked offline only. There is no new live score for it.
 
-On Node 26.15.0 the combined suite passed 186/186. The extracted agent and pilot passed 121/121 and 186/186 respectively. All three passed TypeScript, build and 118 offline Eve checks. The repository passed 130 incoming-message cases, the seed 1212 scheduling stress run and skill validation.
+After integrating #31 at `919aa62`, the launcher matched main and the chat source checks remained in place. The incoming tools use the shared review route. The agent ZIP SHA-256 was `5c2f2ab34412caaf9f3149235568255db9c04c4f7a6744426efb346cf6889774`.
+
+On Node 26.15.0 the combined suite passed 188/188. The extracted agent and pilot passed 122/122 and 188/188 respectively. All three passed TypeScript, build and 118 offline Eve checks. The repository passed 130 incoming-message cases, the seed 1212 scheduling stress run and skill validation.
 
 Keep recruiter review in place. A correct packet does not guarantee a correct model reply. On a malformed answer, failed request or source mismatch, check the original notes before using any suggestion.
 
