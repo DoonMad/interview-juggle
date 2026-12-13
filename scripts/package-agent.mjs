@@ -25,6 +25,8 @@ const files = [
 ];
 
 if (pilot) files.push(
+  'core/coach.mjs','web/coach.js','web/insights.js','tests/coach.test.mjs','tests/insights.test.mjs',
+  'research/scheduling/cases.json','research/scheduling/cases.test.mjs','research/scheduling/README.md',
   'web/assistant.js', 'tests/assistant.test.mjs',
   'web/app.js', 'web/index.html', 'web/styles.css', 'web/eve.mjs', 'web/server.mjs',
   'tests/web.test.mjs', 'tests/calendar.test.mjs', 'scripts/import-calendar.mjs',

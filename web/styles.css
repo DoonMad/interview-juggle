@@ -46,6 +46,17 @@ main { margin: auto; max-width: 1490px; padding: 0 clamp(16px, 3.3vw, 48px) 48px
 .mast { padding: 28px 0 20px; border-bottom: 1px solid var(--line); margin-bottom: 22px }
 .mast-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 6px 0 8px }
 .mast-tools { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap }
+#coach:empty { display:none }
+.feedback-coach { padding:14px; background:#fff2d8; border-radius:8px; overflow-wrap:anywhere }
+#coach[data-status=usable] .feedback-coach { background:#e4efd6 }
+#coach .feedback-coach h3 { margin:0 0 6px; font-size:15px }
+.feedback-coach blockquote { font-size:14px; white-space:pre-wrap }
+#insights section { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:16px; align-items:start }
+#insights section > :not(article) { grid-column:1/-1; margin:0; max-width:90ch }
+#insights article { padding:20px; overflow-wrap:anywhere; animation:arrive var(--motion) both }
+#insights p,#insights li { font-size:14px; line-height:1.5; color:var(--muted) }
+#insights li+li { margin-top:10px }
+#insights small { display:block; background:var(--well); padding:10px; border-radius:6px }
 #question,.prompts { display:flex; gap:8px; margin:12px 0; flex-wrap:wrap }
 #question input { flex:1; min-width:0; border:1px solid #aeb8a7; padding:8px; border-radius:5px }
 #answers article { border-top:1px solid var(--line); padding:16px 0 4px; overflow-wrap:anywhere }
@@ -201,6 +212,8 @@ dd { margin: 0; font-size: 14px; overflow-wrap: anywhere }
   .next { flex-wrap: wrap }
 }
 @media (max-width: 480px) {
+  nav { gap:2px }
+  nav button { padding:0 2px; font-size:12px }
   .mast-tools { margin-left:0; width:100% }
   .mast-tools button { flex:1; padding:0 6px }
   #schedule { padding: 14px }
