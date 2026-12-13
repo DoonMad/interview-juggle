@@ -1,5 +1,13 @@
 # Progress
 
+## 13 December · Panel review verification
+
+- [x] Align the skill, private reviewer, tracker, coach and Eve tools on the feedback review branch. Include the incoming-message integration from #27.
+- [x] Verify 169 repository tests, 105 packaged tests, 113 offline Eve checks, TypeScript and build. See [live runs and limits](research/skill/README.md).
+- [x] Compare both profiles on the same ten regression prompts. Qwen passed 8/10. Hosted ChatGPT passed eight completed prompts and had two usage-limit failures.
+- [x] Freeze ten more prompts and isolate the skill text on Qwen. Original 0/10, revised 1/10, full Eve 2/10.
+- [ ] Resolve the fresh failures before relying on unattended feedback review. Repeat on new prompts and complete the hosted comparison. Issue #28 remains open.
+
 ## 13 December · Message review
 
 Abdul resolved all four #25 review cases. The extractor merged at 38b9fcc. The dashboard supports reviewed private notes and a separate reschedule form. Eve has a read-only tool. Both ZIPs were rebuilt. Automatic inbox polling and live delivery remain outside this flow.
