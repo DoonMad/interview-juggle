@@ -13,6 +13,8 @@ Before choosing a panelist, check the source. If the intended owner or a require
 5. **needs_detail** — No task observation or named skill assessment. Ask the author for one observed example. If a concrete observation exists without a next step, use needs_recommendation and ask its author for the next step.
 6. **usable** — Observation and firm next step with no open issue. Gap, Owner and Question are none. Do not suggest a reminder.
 
+Keep each author's exact name, round, date and words together. Never substitute a name from an example, roster or another round.
+
 Use one plain-text block per candidate. Keep these labels in English. Replace every placeholder. Repeat Evidence in round order for each relevant source. Copy the full note exactly after the last separator, including negatives and punctuation. Do not wrap notes in extra quotation marks. Copy embedded line breaks as part of the note.
 
     Status | <one listed status>

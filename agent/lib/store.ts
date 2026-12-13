@@ -1,4 +1,4 @@
-import { reviewRoute, storedReview } from "../../core/review-route.mjs";
+import { reviewRoute, storedReview, panelFeedback, inlineReview } from "../../core/review-route.mjs";
 import type { DynamicContext } from "eve/tools";
 import { openRecruiterStore } from "../../core/store.mjs";
 
@@ -93,6 +93,7 @@ export async function reviewStep(ctx: DynamicContext) {
   const current = messages.slice(start);
   const done = new Set(current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
     part.type === "tool-result" && ["text", "json"].includes(part.output.type) ? [part.toolName] : [])));
-  return { ...reviewRoute(request), stored: storedReview(request), request, loaded: done.has("eve__skill"),
+  return { ...reviewRoute(request), stored: storedReview(request), panel: panelFeedback(request),
+    inline: inlineReview(request), request, loaded: done.has("eve__skill"),
     brief: done.has("candidate_brief"), packet: done.has("review_packet"), delegated: done.has("second_review") };
 }

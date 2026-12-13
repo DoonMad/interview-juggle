@@ -1,7 +1,6 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { latestRequest } from "../lib/store";
-import { reviewRoute, storedReview } from "../../core/review-route.mjs";
+import { reviewStep } from "../lib/store";
 import { extractIncoming } from "../../core/incoming.mjs";
 
 const tool = defineTool({
@@ -28,6 +27,6 @@ const tool = defineTool({
 });
 
 export default defineDynamic(async ctx => {
-  const request = await latestRequest(ctx);
-  return reviewRoute(request).pasted || storedReview(request) ? null : tool;
+  const step = await reviewStep(ctx);
+  return step.pasted || step.stored || step.panel ? null : tool;
 });

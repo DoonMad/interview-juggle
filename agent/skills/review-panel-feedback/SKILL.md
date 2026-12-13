@@ -15,6 +15,8 @@ You have loaded the skill. Do not call it again. Review only. No saving, schedul
 
 ## Internal answer
 
+Keep each author's exact name, round, date and words together. Never substitute a name from an example, roster or another round.
+
 Use one plain-text block per candidate. Keep these labels in English. Replace every placeholder. Repeat Evidence in round order for each relevant source. Copy the full note exactly after the last separator, including negatives and punctuation. Do not wrap notes in extra quotation marks. Copy embedded line breaks as part of the note.
 
     Status | <one listed status>
