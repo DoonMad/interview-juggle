@@ -1,8 +1,12 @@
 # Apoorva's handover
 
+## 13 December · Scheduling safeguards
+
+Rehearse “Cancel only ks-84's case study. Do not change ks-41.” with the two fictional Kavya Sen records in the offline evaluation. Verify the candidate, round and IST time before approval. If an ID is unclear, repeat it as “ID ks-84”. Reference checks are text rules and may need clarification. Both archives include the reference tests. Abdul owns incoming English and Hinglish extraction in #22. Keep candidate delivery simulated for the demo.
+
 ## 13 December · Voice, chat and event monitoring
 
-Use the pilot ZIP for the dashboard. Rehearse Dictate feedback with fictional speech on the presentation laptop. Chat with Eve is read-only and may misattribute language or rounds. Show the tracker question alongside generated answers. A one-event watcher is available separately. Candidate delivery stays simulated. Abdul owns scheduling validation #21 and incoming-message extraction #22. The written brief makes connections optional. No specific scoring rule for live delivery was found.
+Use the pilot ZIP for the dashboard. Rehearse Dictate feedback with fictional speech on the presentation laptop. Chat with Eve is read-only and may misattribute language or rounds. Show the tracker question alongside generated answers. A one-event watcher is available separately. The written brief makes connections optional. No specific scoring rule for live delivery was found.
 
 ## 13 December · Coach, insights and review
 

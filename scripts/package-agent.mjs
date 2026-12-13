@@ -21,7 +21,7 @@ const files = [
   'evals/evals.config.ts', 'evals/offline.mjs', 'evals/rohit.eval.ts',
   'evals/fixtures/approval.fixture.ts', 'evals/fixtures/model.ts',
   'fixtures/imran-calendar.json', 'tests/core.test.mjs', 'tests/feedback.test.mjs',
-  'tests/intake.test.mjs',
+  'tests/intake.test.mjs', 'tests/references.test.mjs',
 ];
 
 if (pilot) files.push(

@@ -1,5 +1,9 @@
 # Progress
 
+## 13 December · Scheduling
+
+Reviewed #21 and added cross-roster and placeholder checks. Both ZIPs include the reference tests. Abdul is developing #22 separately. Dashboard integration follows review of his extractor.
+
 ## Reliability review · 12 December 2026
 
 Based on merged PRs #10–#12 at `11693a8`. Verification used synthetic records on Windows with Node 26.15.0 at `fa9ab14`.
