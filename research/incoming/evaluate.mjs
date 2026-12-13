@@ -9,10 +9,13 @@ const failures = [];
 const ratio = (n,d) => d ? (100*n/d).toFixed(1)+'%' : 'n/a';
 let exact = 0;
 const final = process.argv.includes('--final');
-for (const file of final ? ['final'] : ['english', 'hinglish']) {
+const review = process.argv.includes('--review');
+assert(!(review && final), 'Select one evaluation set at a time.');
+const files = review ? ['review-english','review-hinglish'] : final ? ['final'] : ['english','hinglish'];
+for (const file of files) {
   const rows = JSON.parse(readFileSync(new URL('./'+file+'.json', import.meta.url), 'utf8'));
   for (const {id,text,receivedAt = '2026-12-09T09:00:00+05:30',expected} of rows) {
-    const language = final ? (id.startsWith('final-en-') ? 'english' : 'hinglish') : file;
+    const language = final ? (id.startsWith('final-en-') ? 'english' : 'hinglish') : file.replace(/^review-/, '');
     assert(!ids.has(id), id);
     ids.add(id);
     for (const item of expected) {

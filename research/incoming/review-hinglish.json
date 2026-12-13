@@ -1,0 +1,316 @@
+[
+  {
+    "id": "review-hi-01",
+    "text": "Ma'am 9 baje wale interview ka Meet link khul hi nahi raha. Ek baar phir bhej doge?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "Meet link khul hi nahi raha"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-02",
+    "text": "Hi Kunal, 11 Dec ko meri university ki viva hai. Kya mera interview 14 Dec 2026 ko shift kar sakte hain?",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-14",
+        "anchor": "interview 14 Dec 2026 ko shift"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-03",
+    "text": "Ek aur company se offer aa gaya hai. Unko 15 December tak haan ya naa bolna hai. Aapke yahan final round ka kuch update hai?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-15",
+        "anchor": "Ek aur company se offer aa gaya hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-04",
+    "text": "Sir ghar pe baat kar li, abhi Pune aana possible nahi hai. Is role se apni application withdraw kar raha hu.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "apni application withdraw kar raha hu"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-05",
+    "text": "Aapne bola tha 'link nahi chale toh mujhe ping karna'. Main interview join kar chuka hoon, bas panel ka wait hai.",
+    "expected": []
+  },
+  {
+    "id": "review-hi-06",
+    "text": "Mam kal pe reschedule ho payega kya mera tech round? Aaj shift se chhutti nahi mili.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "kal pe reschedule ho payega kya"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-07",
+    "text": "Doosri jagah se offer letter mila hai. Joining 4 Jan 2027 ki hai, accept karne ki last date abhi batayi nahi unhone.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "Doosri jagah se offer letter mila hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-08",
+    "text": "Zoom pe 'Invalid meeting ID' dikha rha h aapke interview wale link se. Sahi ID mil skti h pls?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "Invalid meeting ID"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-09",
+    "text": "Mujhe ab job change nhi karna. Meri candidature yahin close kar dijiye please, aage ke rounds nahi dungi.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "Meri candidature yahin close kar dijiye"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-10",
+    "text": "Mera slot 10 December ko hi rehne do. Reschedule nahi chahiye, manager ne half day approve kar diya hai.",
+    "expected": []
+  },
+  {
+    "id": "review-hi-11",
+    "text": "Sorry sir pichle msg mein 16 likh diya tha. Interview 17 Dec ko rakhwa dijiye instead of 10 Dec, train subah pahunch jayegi.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-17",
+        "anchor": "Interview 17 Dec ko rakhwa dijiye"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-12",
+    "text": "Abhi ek startup ka written offer aaya. Pehle 10 Dec tak reply maanga tha, ab unhone deadline 12 Dec tak badha di hai.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-12",
+        "anchor": "deadline 12 Dec tak badha di hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-13",
+    "text": "Interview ka jo naya Teams invite bheja hai uska link bhi expire ho gaya hai. Phone aur laptop dono pe same aa raha hai.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "link bhi expire ho gaya hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-14",
+    "text": "Maine jis dost ko refer kiya tha usko kahin aur se offer mil gaya. Mere interviews ka feedback kab tak aayega?",
+    "expected": []
+  },
+  {
+    "id": "review-hi-15",
+    "text": "Aapne bola tha location change nahi ho payegi. Theek hai, mera naam hiring process se hata do, main aage nahi badhna chahti.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "mera naam hiring process se hata do"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-16",
+    "text": "Hi, mai aaj hospital mein hu. Interview kisi aur din ho sakta hai kya? Discharge ka pata chale toh dates bhej dunga.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "Interview kisi aur din ho sakta hai kya"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-17",
+    "text": "Mere paas already ek dusri firm ka offer hai aur kal tak unko confirm karna hai. Main apne 4 baje ke slot pe aa jaunga, feedback aaj hi mil jayega kya?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "ek dusri firm ka offer hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-18",
+    "text": "Interview invite mein Join button dabane pe 404 aa raha hai. Koi alternate link hai kya?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "Join button dabane pe 404 aa raha hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-19",
+    "text": "Sir agar night shift mandatory hui toh shayad application wapas leni padegi. Pehle timings confirm kar denge?",
+    "expected": []
+  },
+  {
+    "id": "review-hi-20",
+    "text": "Thanks Neha, kaafi help ki aapne. Maine decide kar liya hai ki yeh application wapas le rahi hoon. Aaj ka round bhi cancel kar dena.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "yeh application wapas le rahi hoon"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-21",
+    "text": "Kal jo interview link open nahi ho raha tha woh ab chal gaya. Naya bhejne ki zarurat nahi hai.",
+    "expected": []
+  },
+  {
+    "id": "review-hi-22",
+    "text": "Dusre employer ka offer haath mein hai, aaj shaam 6 tak unhe acceptance mail bhejna hai. Aapke end se decision ho gaya kya?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-09",
+        "anchor": "Dusre employer ka offer haath mein hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-23",
+    "text": "Meri team ki release prepone ho gayi. 18 Dec wala managerial round ek din pehle, yaani 17 December ko, karwa sakte ho?",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-17",
+        "anchor": "17 December ko, karwa sakte ho"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-24",
+    "text": "Hi maam, mera ab is opening mein interest nahi hai. Pls meri application cancel kar do. Time dene ke liye thanks.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "meri application cancel kar do"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-25",
+    "text": "Aapki company ka offer letter mil gaya, shukriya! 11 Dec tak signed copy isi mail pe bhejni hai na?",
+    "expected": []
+  },
+  {
+    "id": "review-hi-26",
+    "text": "Sir mail se interview join karne gaya toh 'meeting not found' aa raha hai. Ab toh slot bhi nikal gaya, 11 Dec ko dobara schedule kar doge?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "meeting not found"
+      },
+      {
+        "kind": "reschedule",
+        "date": "2026-12-11",
+        "anchor": "11 Dec ko dobara schedule kar doge"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-27",
+    "text": "Dusri company se offer mil chuka hai aur 14 December tak jawab dena hai. Isliye apna 16 Dec wala interview 10 December ko shift karwana chahti hu.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-14",
+        "anchor": "14 December tak jawab dena hai"
+      },
+      {
+        "kind": "reschedule",
+        "date": "2026-12-10",
+        "anchor": "10 December ko shift karwana chahti hu"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-28",
+    "text": "Mujhe ghar ke paas wali company se bhi offer mil gaya hai. Aapke yahan se apni application withdraw karna chahta hoon. Sorry short notice pe bata raha hu.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "ghar ke paas wali company se bhi offer mil gaya hai"
+      },
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "apni application withdraw karna chahta hoon"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-29",
+    "text": "Mera interview link kaam nahi kar raha. Waise ek aur company se mujhe offer mila hai, unko 10 Dec dopahar tak reply dena hai. Call pe interview le sakte ho abhi?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "interview link kaam nahi kar raha"
+      },
+      {
+        "kind": "offer",
+        "date": "2026-12-10",
+        "anchor": "10 Dec dopahar tak reply dena hai"
+      }
+    ]
+  },
+  {
+    "id": "review-hi-30",
+    "text": "Hi, aapne jo interview ki link WhatsApp pe bheji thi uspe click karte hi 'This link is no longer valid' likha aa raha hai. Mail kar do na please.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "This link is no longer valid"
+      }
+    ]
+  }
+]

@@ -1,0 +1,316 @@
+[
+  {
+    "id": "review-en-01",
+    "text": "Hi Deepti, could we move my technical round to 14 December? My lab practical got shifted to the 11th.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-14",
+        "anchor": "move my technical round to 14 December"
+      }
+    ]
+  },
+  {
+    "id": "review-en-02",
+    "text": "I'm on the train home now. Thanks for fitting me in today! I'll send the two references tomorrow.",
+    "expected": []
+  },
+  {
+    "id": "review-en-03",
+    "text": "The Meet link for my interview says the meeting code has expired. I'm free to join as soon as you send a fresh one.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "meeting code has expired"
+      }
+    ]
+  },
+  {
+    "id": "review-en-04",
+    "text": "I've decided to stay with my team after all. Please take my name out of consideration for the analyst role.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "take my name out of consideration"
+      }
+    ]
+  },
+  {
+    "id": "review-en-05",
+    "text": "Can you give me an idea of when I might hear back? I have an offer from a startup in Pune and they need my answer by noon tomorrow.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-10",
+        "anchor": "I have an offer from a startup in Pune"
+      }
+    ]
+  },
+  {
+    "id": "review-en-06",
+    "text": "Thanks, Thursday at 2 still works. My calendar showed 3 because I was looking at the wrong time zone.",
+    "expected": []
+  },
+  {
+    "id": "review-en-07",
+    "text": "Sorry for the late message. Any chance we can push the interview back a week or two? I'm still sorting out childcare.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "push the interview back a week or two"
+      }
+    ]
+  },
+  {
+    "id": "review-en-08",
+    "text": "I got an offer letter from another company this morning. Their proposed joining date is 4 January. Have the panel shared any feedback yet?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "offer letter from another company"
+      }
+    ]
+  },
+  {
+    "id": "review-en-09",
+    "text": "Hi, the interview URL in the calendar invite takes me to a 404 page. The one in your email does the same.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "interview URL in the calendar invite takes me to a 404 page"
+      }
+    ]
+  },
+  {
+    "id": "review-en-10",
+    "text": "My placement officer asked, 'Did you get another offer?' I told her I'm still waiting on both interviews. Is there anything I should bring on Friday?",
+    "expected": []
+  },
+  {
+    "id": "review-en-11",
+    "text": "I have another job offer, with a reply due on 16 Dec. Could we bring my final interview forward to the 11th of December so I can meet your team first?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-16",
+        "anchor": "I have another job offer"
+      },
+      {
+        "kind": "reschedule",
+        "date": "2026-12-11",
+        "anchor": "bring my final interview forward to the 11th of December"
+      }
+    ]
+  },
+  {
+    "id": "review-en-12",
+    "text": "After talking it through at home, I won't be relocating. I'm withdrawing my application. Appreciate all the time you spent on the calls.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "withdrawing my application"
+      }
+    ]
+  },
+  {
+    "id": "review-en-13",
+    "text": "I tried twice to join our interview and the Teams link keeps saying 'Invalid invitation'. Can we try again tomorrow instead?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "Teams link keeps saying 'Invalid invitation'"
+      },
+      {
+        "kind": "reschedule",
+        "date": "2026-12-10",
+        "anchor": "try again tomorrow instead"
+      }
+    ]
+  },
+  {
+    "id": "review-en-14",
+    "text": "I don't need to reschedule anymore, Raj. I swapped shifts with someone. See you at 10 as planned.",
+    "expected": []
+  },
+  {
+    "id": "review-en-15",
+    "text": "Can we change my interview from Dec 17 to Dec 18? Sorry, I meant Dec 21 for the new slot. Any time after lunch is fine.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-21",
+        "anchor": "Dec 21 for the new slot"
+      }
+    ]
+  },
+  {
+    "id": "review-en-16",
+    "text": "Just a heads up that I received a written offer for a role at a different bank. They haven't given me a deadline to accept yet.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "received a written offer for a role at a different bank"
+      }
+    ]
+  },
+  {
+    "id": "review-en-17",
+    "text": "Hi, I'm in the lobby for my video interview. The link worked fine. Will someone be admitting me soon?",
+    "expected": []
+  },
+  {
+    "id": "review-en-18",
+    "text": "Please close my application for the Delhi opening. My current employer has approved a transfer closer to home, so I'm no longer looking.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "Please close my application"
+      }
+    ]
+  },
+  {
+    "id": "review-en-19",
+    "text": "Hey, could we do the phone screen tomorrow instead of today? My voice is pretty much gone.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2027-01-01",
+        "anchor": "phone screen tomorrow instead of today"
+      }
+    ],
+    "receivedAt": "2026-12-31T08:10:00+05:30"
+  },
+  {
+    "id": "review-en-20",
+    "text": "I just accepted another company's offer and would like to withdraw from the hiring process. Please pass on my thanks to the engineers.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "accepted another company's offer"
+      },
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "withdraw from the hiring process"
+      }
+    ]
+  },
+  {
+    "id": "review-en-21",
+    "text": "I'm getting an 'invalid meeting ID' error from the Zoom invite for my 9 am interview. Is there a number I can dial?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "invalid meeting ID"
+      }
+    ]
+  },
+  {
+    "id": "review-en-22",
+    "text": "The recruiter at the other firm said their offer should come through by Friday. Nothing in writing or over the phone yet. I'll keep you posted.",
+    "expected": []
+  },
+  {
+    "id": "review-en-23",
+    "text": "Could we shift the design discussion to either 15 or 16 December? Our office is doing inventory on the 14th and I have to be there.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "shift the design discussion to either 15 or 16 December"
+      }
+    ]
+  },
+  {
+    "id": "review-en-24",
+    "text": "There's been a change to the deadline on my other job offer. They originally wanted an answer on Dec 10, but they've given me until Dec 15 to decide.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-15",
+        "anchor": "my other job offer"
+      }
+    ]
+  },
+  {
+    "id": "review-en-25",
+    "text": "I can't open the interview link on either my laptop or my phone. Could you resend it? I'd really like to keep today's slot.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "can't open the interview link"
+      }
+    ]
+  },
+  {
+    "id": "review-en-26",
+    "text": "I won't be proceeding with my application for this position. I'd be happy to hear about part-time roles down the line.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "won't be proceeding with my application"
+      }
+    ]
+  },
+  {
+    "id": "review-en-27",
+    "text": "Your last email said, 'Let us know if you need to withdraw or change your interview date.' I'm confirming I'll be there on the 18th.",
+    "expected": []
+  },
+  {
+    "id": "review-en-28",
+    "text": "Could we move my interview to Monday, December 14? The invite link is also broken, it says the meeting doesn't exist when I click on it.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-14",
+        "anchor": "move my interview to Monday, December 14"
+      },
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "invite link is also broken"
+      }
+    ]
+  },
+  {
+    "id": "review-en-29",
+    "text": "I have an offer for the QA lead position at another firm. I need to let them know by end of day today. Is there any chance of an update before then?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-09",
+        "anchor": "offer for the QA lead position at another firm"
+      }
+    ]
+  },
+  {
+    "id": "review-en-30",
+    "text": "A different employer sent me a job offer yesterday and I have until 22 December to respond. Could we move my interview up a few days? Happy to take any cancellation.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-22",
+        "anchor": "sent me a job offer"
+      },
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "move my interview up a few days"
+      }
+    ]
+  }
+]
