@@ -1,0 +1,228 @@
+[
+  {
+    "id": "final-en-01",
+    "text": "Hi Rhea, I'm trying to join the technical round. The Meet link says the meeting code is invalid, even when I paste it in Chrome.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "Meet link says the meeting code is invalid"
+      }
+    ]
+  },
+  {
+    "id": "final-en-02",
+    "text": "My train is running four hours late. Any chance we could move today's interview to tomorrow afternoon? Same time works.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-10",
+        "anchor": "move today's interview to tomorrow afternoon"
+      }
+    ]
+  },
+  {
+    "id": "final-en-03",
+    "text": "I have an offer from another company and they need my decision by Friday at noon. Do you think I'll hear back about the last round before then?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-11",
+        "anchor": "offer from another company"
+      }
+    ]
+  },
+  {
+    "id": "final-en-04",
+    "text": "Thanks for walking me through the role yesterday. After thinking about the commute, I'd like to withdraw my application for the Pune position.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "withdraw my application"
+      }
+    ]
+  },
+  {
+    "id": "final-en-05",
+    "text": "The other place hasn't made me an offer yet. I'm still good for our call on the 11th, just checking if I should have my portfolio open.",
+    "expected": []
+  },
+  {
+    "id": "final-en-06",
+    "text": "Your interview link takes me to a 404 page. Since we've lost most of the slot, could we try again on 14 Dec? Sorry, I meant 15 Dec.",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "interview link takes me to a 404 page"
+      },
+      {
+        "kind": "reschedule",
+        "date": "2026-12-15",
+        "anchor": "could we try again on 14 Dec? Sorry, I meant 15 Dec"
+      }
+    ]
+  },
+  {
+    "id": "final-en-07",
+    "text": "I accepted a job offer with a different firm on 7 December, so please take my name out of consideration for this role. I appreciate the team's time.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "accepted a job offer with a different firm"
+      },
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "take my name out of consideration"
+      }
+    ]
+  },
+  {
+    "id": "final-en-08",
+    "text": "The link to my work samples is broken, so I've attached the PDF here. The interview link opens fine. See you at 3!",
+    "expected": []
+  },
+  {
+    "id": "final-en-09",
+    "text": "Could we bring my panel interview forward to 10 December? I've got another job offer that I need to accept or decline by 12 December.",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-10",
+        "anchor": "bring my panel interview forward to 10 December"
+      },
+      {
+        "kind": "offer",
+        "date": "2026-12-12",
+        "anchor": "another job offer that I need to accept or decline by 12 December"
+      }
+    ]
+  },
+  {
+    "id": "final-en-10",
+    "text": "I don't want to withdraw. My shifts have changed though, can we find a different day for the interview once I get my new roster?",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "find a different day for the interview"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-01",
+    "text": "Ma'am interview wala link khul hi nahi raha, phone aur laptop dono se try kar liya. Naya bhej doge please?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "interview wala link khul hi nahi raha"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-02",
+    "text": "11 Dec ko mera semester exam aa gaya hai. Interview 14 Dec ko shift kar sakte hain kya, lunch ke baad?",
+    "expected": [
+      {
+        "kind": "reschedule",
+        "date": "2026-12-14",
+        "anchor": "Interview 14 Dec ko shift kar sakte hain kya"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-03",
+    "text": "Sir ek aur company se offer mil gaya hai. Unko 16 December tak haan ya naa bolna hai, aapke yahan result kab tak aayega?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-16",
+        "anchor": "ek aur company se offer mil gaya hai"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-04",
+    "text": "Ghar pe baat ki, abhi Bangalore aana possible nahi hai. Is role ke liye apni application wapas lena chahti hoon. Thanks for understanding.",
+    "expected": [
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "apni application wapas lena chahti hoon"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-05",
+    "text": "Ab interview ka link sahi chal raha hai. Slot change karne ki zarurat nahi hai, main 10 baje join kar lunga.",
+    "expected": []
+  },
+  {
+    "id": "final-hi-06",
+    "text": "Interview ke invite pe click karte hi 'link expired' aa raha hai. Aaj kaafi time nikal gaya, kal interview rakh lein kya?",
+    "expected": [
+      {
+        "kind": "broken-link",
+        "date": null,
+        "anchor": "'link expired' aa raha hai"
+      },
+      {
+        "kind": "reschedule",
+        "date": null,
+        "anchor": "kal interview rakh lein kya"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-07",
+    "text": "Dusri company ka offer aaya hai, reply ki last date 15 Dec hai. Sorry 13 Dec hai, abhi mail dobara padha. Apna final round 11 Dec ko karwa sakte ho instead of Monday?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": "2026-12-13",
+        "anchor": "Dusri company ka offer aaya hai"
+      },
+      {
+        "kind": "reschedule",
+        "date": "2026-12-11",
+        "anchor": "final round 11 Dec ko karwa sakte ho"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-08",
+    "text": "Aapke offer letter mein joining date 21 Dec likhi hai, woh confirmed hai na? Mere paas koi aur offer nahi hai.",
+    "expected": []
+  },
+  {
+    "id": "final-hi-09",
+    "text": "Maine doosri jagah ka job offer accept kar liya hai toh please mera naam hiring process se hata dijiye. Team ko meri taraf se thanks bolna.",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "doosri jagah ka job offer accept kar liya hai"
+      },
+      {
+        "kind": "withdrawal",
+        "date": null,
+        "anchor": "mera naam hiring process se hata dijiye"
+      }
+    ]
+  },
+  {
+    "id": "final-hi-10",
+    "text": "Hi Neha, mujhe ek startup se bhi offer mila hai aur kal tak unhe confirm karna hai. Idhar feedback ka kuch update hai kya?",
+    "expected": [
+      {
+        "kind": "offer",
+        "date": null,
+        "anchor": "ek startup se bhi offer mila hai"
+      }
+    ]
+  }
+]
