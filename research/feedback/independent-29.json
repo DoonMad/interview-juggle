@@ -1,0 +1,172 @@
+[
+  {
+    "id": "blind-01",
+    "prompt": "Please review the interview panel feedback for Meera Kale, a candidate for showroom manager.\nRound 1 | 7 Sep 2026 | Arun Dev\nShe calmed an angry buyer and arranged a replacement within policy. I recommend hiring her. My final vote is reject.",
+    "expected": {
+      "status": "clarify_conflict",
+      "owner": "Arun Dev",
+      "quotes": [
+        {
+          "panelist": "Arun Dev",
+          "round": "Round 1",
+          "text": "She calmed an angry buyer and arranged a replacement within policy. I recommend hiring her. My final vote is reject."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "blind-02",
+    "prompt": "Kabir Khanna ke liye data analyst interview ka panel feedback review kar do.\nRound 1 | 11 Aug 2026 | Sana Mirza\nMonthly report mein duplicate orders pakad liye aur sahi total bhi nikaala. Agar woh live exercise mein apni query explain kar paaye toh next round mein bhejna.",
+    "expected": {
+      "status": "needs_recommendation",
+      "owner": "Sana Mirza",
+      "quotes": [
+        {
+          "panelist": "Sana Mirza",
+          "round": "Round 1",
+          "text": "Monthly report mein duplicate orders pakad liye aur sahi total bhi nikaala. Agar woh live exercise mein apni query explain kar paaye toh next round mein bhejna."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "blind-03",
+    "prompt": "Review the interview panel feedback for Leena Vaid, who applied for the platform engineer role.\nRound 1 | 2 Oct 2026 | Vani Rao\nI scored networking 1/5. She couldn't explain why two machines on different subnets need a route. Hold for a second opinion.\nRound 2 | 5 Oct 2026 | Paul Mathew\nShe cut the build time in half by caching the dependencies. Advance to the final round.",
+    "expected": {
+      "status": "unresolved_concern",
+      "owner": "Paul Mathew",
+      "quotes": [
+        {
+          "panelist": "Vani Rao",
+          "round": "Round 1",
+          "text": "I scored networking 1/5. She couldn't explain why two machines on different subnets need a route. Hold for a second opinion."
+        },
+        {
+          "panelist": "Paul Mathew",
+          "round": "Round 2",
+          "text": "She cut the build time in half by caching the dependencies. Advance to the final round."
+        }
+      ],
+      "topic": "networking"
+    }
+  },
+  {
+    "id": "blind-04",
+    "prompt": "Farah Sethi ke copywriter interview ka panel feedback review karoge?\nRound 1 | 9 Jul 2026 | Nitin Bahl\nBrief ke hisaab se teen alag headlines likhi. Time khatam ho gaya toh editing skip kar di. Meri taraf se hire.",
+    "expected": {
+      "status": "unassessed",
+      "owner": "Recruiter",
+      "quotes": [
+        {
+          "panelist": "Nitin Bahl",
+          "round": "Round 1",
+          "text": "Brief ke hisaab se teen alag headlines likhi. Time khatam ho gaya toh editing skip kar di. Meri taraf se hire."
+        }
+      ],
+      "topic": "editing"
+    }
+  },
+  {
+    "id": "blind-05",
+    "prompt": "Please review the interview panel feedback on purchasing assistant candidate Jatin Roy.\nRound 1 | 3 Nov 2026 | Joyce Thomas\nVery impressed overall. Would be great to have him on board. Hire.",
+    "expected": {
+      "status": "needs_detail",
+      "owner": "Joyce Thomas",
+      "quotes": [
+        {
+          "panelist": "Joyce Thomas",
+          "round": "Round 1",
+          "text": "Very impressed overall. Would be great to have him on board. Hire."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "blind-06",
+    "prompt": "Review the interview panel feedback for Aditi Bedi for the customer support opening.\nRound 1 | 6 Aug 2026 | Karan Jha\nRefund call mein Aditi ne pehle order number verify kiya, phir customer ko paise wapas aane ki exact date batayi. I recommend hire.",
+    "expected": {
+      "status": "usable",
+      "owner": null,
+      "quotes": [
+        {
+          "panelist": "Karan Jha",
+          "round": "Round 1",
+          "text": "Refund call mein Aditi ne pehle order number verify kiya, phir customer ko paise wapas aane ki exact date batayi. I recommend hire."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "blind-07",
+    "prompt": "Please review the interview panel feedback for procurement lead candidate Rhea Gill.\nRound 1 | 8 Jun 2026 | Devika Nair\nShe spotted the automatic price increase in the supplier contract and negotiated a cap. I'd move her forward only if she can produce a fallback plan for late deliveries.",
+    "expected": {
+      "status": "needs_recommendation",
+      "owner": "Devika Nair",
+      "quotes": [
+        {
+          "panelist": "Devika Nair",
+          "round": "Round 1",
+          "text": "She spotted the automatic price increase in the supplier contract and negotiated a cap. I'd move her forward only if she can produce a fallback plan for late deliveries."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "blind-08",
+    "prompt": "Imran Seth ke finance manager interview ka panel feedback review kar do.\nRound 1 | 4 May 2026 | Pranay Kapur\nMaine budgeting mein 2/5 diye. Annual plan mein rent ka kharcha sirf ek mahine ke liye joda. Abhi hold karo.\nRound 2 | 6 May 2026 | Anita Shah\nHe matched every invoice to its purchase order and flagged two duplicate payments. I recommend moving forward.",
+    "expected": {
+      "status": "unresolved_concern",
+      "owner": "Anita Shah",
+      "quotes": [
+        {
+          "panelist": "Pranay Kapur",
+          "round": "Round 1",
+          "text": "Maine budgeting mein 2/5 diye. Annual plan mein rent ka kharcha sirf ek mahine ke liye joda. Abhi hold karo."
+        },
+        {
+          "panelist": "Anita Shah",
+          "round": "Round 2",
+          "text": "He matched every invoice to its purchase order and flagged two duplicate payments. I recommend moving forward."
+        }
+      ],
+      "topic": "budgeting"
+    }
+  },
+  {
+    "id": "blind-09",
+    "prompt": "Can you review the interview panel feedback for Mira Anand, our museum guide candidate?\nRound 1 | 1 Dec 2026 | Rohan Pillai\nShe correctly dated all five objects and identified the replica. We didn't assess storytelling because the gallery closed early. I recommend hiring her.",
+    "expected": {
+      "status": "unassessed",
+      "owner": "Recruiter",
+      "quotes": [
+        {
+          "panelist": "Rohan Pillai",
+          "round": "Round 1",
+          "text": "She correctly dated all five objects and identified the replica. We didn't assess storytelling because the gallery closed early. I recommend hiring her."
+        }
+      ],
+      "topic": "storytelling"
+    }
+  },
+  {
+    "id": "blind-10",
+    "prompt": "Please review the interview panel feedback for logistics coordinator candidate Naman Bose.\nRound 1 | 8 Sep 2026 | Alka Rathi\nKaafi accha laga, team mein fit ho jayega. Next round mein bhej do.",
+    "expected": {
+      "status": "needs_detail",
+      "owner": "Alka Rathi",
+      "quotes": [
+        {
+          "panelist": "Alka Rathi",
+          "round": "Round 1",
+          "text": "Kaafi accha laga, team mein fit ho jayega. Next round mein bhej do."
+        }
+      ],
+      "topic": null
+    }
+  }
+]
