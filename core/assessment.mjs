@@ -178,7 +178,34 @@ export function evaluate(interview, history, now) {
       'Who can cover ' + candidate + '’s panel on ' + when(startsAt) + ' IST if ' + avail.panelist + ' is unavailable?',
       'Hi ' + (panelists.find(p => p !== avail.panelist) || 'Priyanka') + ', ' + avail.panelist + ' mentioned leave during ' + candidate + '’s panel on ' + when(startsAt) + ' IST. Could you confirm coverage or suggest a replacement before we update the invite? Thanks, Priyanka');
   }
-  if (signals.linkIssue) {
+  const incoming = signals.incoming ?? {};
+  const active = Object.values(incoming).filter(record => !record.resolved);
+  const evidenceFor = record => source('Candidate message', '“' + record.quote + '” · ' + when(record.received) + ' IST.');
+  // Combine logistics in one acknowledgement. Never quote the message in a draft.
+  const logistics = active.filter(record => record.kind !== 'offer');
+  if (logistics.length) {
+    const version = logistics.map(record => record.version).join('.');
+    const move = logistics.find(record => record.kind === 'reschedule');
+    const exit = logistics.some(record => record.kind === 'withdrawal');
+    const reportedLink = logistics.some(record => record.kind === 'broken-link');
+    const priorLink = !incoming['broken-link'] && signals.linkIssue;
+    const link = reportedLink || priorLink;
+    const messages = logistics.map(evidenceFor);
+    if (priorLink) messages.push(source('Earlier candidate email','“' + priorLink.quote + '”'));
+    const title = exit ? (move ? 'Conflicting requests · confirm intent' : 'Confirm possible withdrawal')
+      : link ? (move ? 'Broken link and reschedule request' : 'Meeting link reported broken') : 'Reschedule requested';
+    const question = exit ? 'Would you like to withdraw your application or continue with the interview process?'
+      : move ? (move.date ? 'Would ' + move.date + ' still work for you, and at what time in IST?' :
+        'Which date and time in IST would work for your interview?') : 'Could you confirm whether you can now open the meeting link?';
+    const reason = [exit && 'Withdrawal needs confirmation.',link && 'The candidate reported an access problem.',
+      move && (move.date ? 'Requested day: ' + move.date + ' IST. The time is unconfirmed.' : 'The requested day is unclear.')].filter(Boolean).join(' ');
+    risk('candidate-message','high',title,reason,messages,
+      exit ? 'Clarify intent before changing any round.' : link ? 'Verify the link and confirm access with the candidate.' : 'Check availability before agreeing to a time.',
+      candidate, question, 'Hi ' + candidate + ', thank you for letting us know. ' +
+      (link ? 'We’ll check the meeting link. ' : '') + question + ' Thanks, Priyanka',version);
+    risks.at(-1).messageVersion = version;
+  }
+  if (signals.linkIssue && !incoming['broken-link'] && !logistics.length) {
     const requestedInstant = new Date(Date.parse(signals.linkIssue.at) + 86400000).toISOString();
     const requestedDay = new Intl.DateTimeFormat('en-IN', {weekday:'long',month:'short',day:'numeric',timeZone:TIMEZONE})
       .format(new Date(requestedInstant));
@@ -200,7 +227,22 @@ export function evaluate(interview, history, now) {
         : 'Hi ' + candidate + ', thanks for flagging the broken link. We’ll check it with the panel. Could you share a couple of times' + askTime + ' that work for you, in IST? I’ll confirm the slot and send a working link once the panel is available. Thanks, Priyanka',
       movedToRequestedDay ? startsAt : null);
   }
-  if (interview.offerDue) {
+  const offer = incoming.offer;
+  if (offer && !offer.resolved) {
+    const due = offer.date;
+    const original = interview.offerDue ?? (signals.deadline && localDate(signals.deadline.at));
+    const conflict = original && due && original !== due;
+    const timing = !due ? 'unconfirmed' : due < localDate(now) ? 'passed' : due === localDate(now) ? 'today' : 'upcoming';
+    const reason = (due ? 'Reported response deadline ' + due + ' IST.' : 'The message gives no clear response deadline.') +
+      (original ? ' Previously recorded deadline ' + original + ' IST.' : '') +
+      (due && localDate(startsAt) > due ? ' The round falls after the deadline.' : '');
+    risk('offer-deadline','high',conflict ? 'Competing offer dates disagree' : 'Competing offer · deadline ' + timing,
+      reason,[evidenceFor(offer)],'Verify the deadline and agree on an update owner.','HR team',
+      'Who can confirm the offer deadline and coordinate the next update?',
+      'Hi team, ' + candidate + ' reported a competing offer. ' + reason +
+      ' Could you verify timing and agree on the next update? Thanks, Priyanka',offer.version);
+    risks.at(-1).messageVersion = offer.version;
+  } else if (interview.offerDue) {
     const due = interview.offerDue;
     const day = localDate(now);
     const overdue = day > due;

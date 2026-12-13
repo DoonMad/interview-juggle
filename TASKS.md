@@ -1,5 +1,7 @@
 # Ownership
 
+13 December — Codex implemented message risk tracking and prepared the demo. Abdul owns the unseen feedback skill comparison in #28. Apoorva owns the presentation rehearsal and confirmation of the code handoff channel.
+
 | Work | Owner and branch | Priority and estimate | Deliverable and check |
 | --- | --- | --- | --- |
 | Core and persistence | Codex AI for Apoorva, feature/core-platform | P0, 1–2 h | Implement core/ behind INTERFACES.md. Exercise domain cases, approval, stale data and duplicate events with node --test tests/core.test.mjs. Depends on fictional tracker. |

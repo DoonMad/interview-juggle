@@ -22,6 +22,8 @@ const files = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
 ])
 const mutations = {
+  '/api/record-incoming': ['recordIncoming', ['interviewId','candidateId','text','receivedAt']],
+  '/api/resolve-incoming': ['resolveIncoming', ['interviewId','kind','version']],
   '/api/interviews': ['createInterview', ['candidateId', 'candidate', 'role', 'round', 'panelist', 'startsAt'], ['offerDue']],
   '/api/recruiter-note': ['addRecruiterNote', ['interviewId', 'text']],
   '/api/change-interview': ['changeInterview', ['interviewId', 'expectedStart'], ['startsAt', 'status', 'expectedRevision']],

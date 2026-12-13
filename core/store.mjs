@@ -4,6 +4,7 @@ import {dirname, resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {DEMO_NOW, TIMEZONE, localDate, seedInterviews} from './fixtures.mjs';
 import {assessNote, reviewNotes, evaluate, makeBrief, publicRisk} from './assessment.mjs';
+import {extractIncoming} from './incoming.mjs';
 
 export {DEMO_NOW};
 
@@ -289,6 +290,45 @@ export function openStore({filename = ':memory:', mode = 'demo', now = mode === 
           moveSlot(item,next);
           checkSlot(item,allInterviews());
         } else item.status = 'cancelled';
+        return saveInterview(item,at);
+      });
+    },
+    recordIncoming({interviewId, candidateId, text, receivedAt}) {
+      requiredText(text,'candidate message',4000);
+      const received = zonedInstant(receivedAt,'Message receipt');
+      const review = extractIncoming({text,receivedAt:received});
+      return transaction(() => {
+        const item = readInterview(interviewId);
+        const at = clock();
+        if (item.candidateId !== candidateId || item.week !== 'current' || item.status === 'cancelled')
+          throw failure(409,'wrong_round','Check the candidate and choose an active round.');
+        if (received > at) throw failure(400,'future_receipt','Receipt time cannot be after the tracker clock.');
+        const records = item.signals.incoming ??= {};
+        const updated = [];
+        for (const signal of review.signals) {
+          const prior = records[signal.kind];
+          if (prior?.received === received && prior.quote === signal.quote && prior.date === signal.date) continue;
+          if (prior && received < prior.received)
+            throw failure(409,'old_message','Newer evidence is already recorded. Check the receipt time.');
+          if (prior && received === prior.received)
+            throw failure(409,'same_time','Different evidence has this receipt time. Verify which message came later.');
+          records[signal.kind] = {...signal,received,version:randomUUID()};
+          updated.push(signal.kind);
+        }
+        if (updated.length) saveInterview(item,at);
+        return {...review, updated};
+      });
+    },
+    resolveIncoming({interviewId,kind,version}) {
+      return transaction(() => {
+        const item = readInterview(interviewId);
+        const at = clock();
+        const risk = evaluate(item,historyFor(item.candidateId),at).find(r => r.kind === kind);
+        if (!risk?.messageVersion || risk.messageVersion !== version)
+          throw failure(409,'stale_message','The message changed. Refresh before resolving.');
+        for (const record of Object.values(item.signals.incoming)) {
+          if ((record.kind === 'offer') === (kind === 'offer-deadline')) record.resolved = true;
+        }
         return saveInterview(item,at);
       });
     },

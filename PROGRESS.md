@@ -8,6 +8,8 @@
 - [x] Freeze ten more prompts and isolate the skill text on Qwen. Original 0/10, revised 1/10, full Eve 2/10.
 - [ ] Resolve the fresh failures before relying on unattended feedback review. Repeat on new prompts and complete the hosted comparison. Issue #28 remains open.
 
+13 December — Approved evidence now drives the shared risk queue. Preview and private notes stay separate. The feedback skill comparison is assigned in #28.
+
 ## 13 December · Message review
 
 Abdul resolved all four #25 review cases. The extractor merged at 38b9fcc. The dashboard supports reviewed private notes and a separate reschedule form. Eve has a read-only tool. Both ZIPs were rebuilt. Automatic inbox polling and live delivery remain outside this flow.

@@ -24,7 +24,7 @@ If you already started the trusted local Qwen server manually, use `npm run star
 
 ## Rehearse the demo
 
-Select an interview and click **Review message**. Check the sender, round and receipt time in IST. Try “Kal interview reschedule kar sakte hain? I have another offer. I must respond by Friday.” Verify the exact quotes, separate offer deadline and clarification for “kal”. Save evidence as a private note if appropriate. **Review new slot** opens a separate form for future manual rounds. Confirm the date and enter a time. Conflicting withdrawals suppress the shortcut. This never reads an inbox, changes a risk or sends a reply automatically.
+Select Meera’s interview and click **Review message**. Verify the sender, round and receipt time in IST. Try “My meeting link is broken. Kal interview reschedule kar sakte hain? I have another offer. I must respond by Friday.” Check the quotes, offer deadline and clarification for “kal”. **Record message & update queue** shares evidence with Eve and the manager brief, raising one candidate follow-up and one HR deadline. **Mark message resolved** closes the selected message risk. Saving evidence privately leaves the queue unchanged. No inbox monitoring, booking changes or sends happen during ingestion.
 
 Use a new demo database for a repeatable Wednesday, 9 December 2026. All changes persist. Avoid using real candidate data.
 

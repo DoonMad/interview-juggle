@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 const pilot = process.argv.includes('--pilot');
 const project = fileURLToPath(new URL('../', import.meta.url));
 const files = [
+  'agent/tools/record_incoming.ts', 'tests/message-risks.test.mjs',
   'agent/tools/review_incoming.ts', 'core/incoming.mjs', 'tests/incoming.test.mjs',
   'package-lock.json', 'tsconfig.json',
   'agent/agent.ts', 'agent/instructions.md', 'agent/instructions/review.ts', 'agent/channels/eve.ts',
