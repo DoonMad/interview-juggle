@@ -7,7 +7,20 @@ export const modelSettings = {
     if (lastUserMessage === "Load the panel review procedure") {
       return { toolCalls: [{ name: "eve__skill", input: { name: "review-panel-feedback" } }] };
     }
-    if (lastUserMessage === "Add the systems round") {
+    if (lastUserMessage === "Book a screen for ID screen-a. No offer deadline.") {
+      return { toolCalls: [{ name: "create_interview", input: {
+        candidateId: "screen-a", candidate: "Uma Shah", role: "Analyst",
+        round: "Screen", panelist: "Neel Seth", startsAt: "2026-12-11T00:15:00+05:30",
+        offerDue: "",
+      } }] };
+    }
+    if (lastUserMessage === "Book Uma Shah's final round") {
+      return { toolCalls: [{ name: "create_interview", input: {
+        candidateId: "screen-a", candidate: "Uma Shah", role: "Analyst",
+        round: "Final", panelist: "Neel Seth", startsAt: "2026-12-11T15:15:00+05:30",
+      } }] };
+    }
+    if (lastUserMessage?.startsWith("Add the systems round")) {
       return { toolCalls: [{ name: "create_interview", input: {
         candidateId: "trial-17", candidate: "Asha Patil", role: "Backend SDE-2",
         round: "Systems", panelist: "Ravi Joshi", startsAt: "2026-12-10T11:00:00+05:30",
@@ -20,7 +33,7 @@ export const modelSettings = {
     if (lastUserMessage === "Read the current roster") {
       return { toolCalls: [{ name: "morning_queue", input: {} }] };
     }
-    const change = lastUserMessage?.match(/^(Move|Cancel) (\S+) (\S+) (\d+)$/);
+    const change = lastUserMessage?.match(/^(Move|Cancel) (\S+) (\S+) (\d+)(?: \S+)?$/);
     if (change) {
       return { toolCalls: [{ name: "change_interview", input: {
         interviewId: change[2], expectedStart: change[3], expectedRevision: Number(change[4]),

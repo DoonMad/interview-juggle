@@ -50,9 +50,16 @@ export default defineEval({
       t.check(notes()[0]?.text, equals("Diagnosed a rendering bug. Recommendation: hold."));
 
       const briefOnly = { headers: { "x-recruiter-mode": "brief" } };
-      const intake = "Add the systems round";
+      const intake = "Add the systems round for trial-17. Competing offer due 12 December.";
       const count = () => store.snapshot().interviews.length;
       const before = count();
+      for (const prompt of ["Add the systems round for Asha Patil", "Add the systems round for trial-170"]) {
+        const invented = await t.send(prompt);
+        // Schema validation happens before Eve emits an approval or records a call.
+        invented.notCalledTool("create_interview");
+        invented.notEvent("interaction.opened");
+        t.check(count(), equals(before));
+      }
       const blockedCreate = await t.send(intake, briefOnly);
       blockedCreate.calledTool("create_interview", { status: "rejected", count: 1 });
       t.check(count(), equals(before));
@@ -114,6 +121,35 @@ export default defineEval({
       t.check(round().status, equals("cancelled"));
       t.check(store.brief("trial-17").risks.length, equals(0));
       t.check(count(), equals(before + 1));
+      const noOffer = await t.send("Book a screen for ID screen-a. No offer deadline.");
+      noOffer.awaitingInput();
+      await noOffer.session.respondAll("approve");
+      const screen = store.brief("screen-a");
+      t.check(screen.interviews[0].startsAt, equals("2026-12-10T18:45:00.000Z"));
+      t.check("offerDue" in screen.interviews[0], equals(false));
+      t.check(screen.risks.length, equals(0));
+      const known = await t.send("Book Uma Shah's final round");
+      known.awaitingInput();
+      await known.session.respondAll("deny");
+      t.check(store.brief("screen-a").interviews.length, equals(1));
+
+      store.createInterview({ candidateId: "screen-b", candidate: "UMA SHAH", role: "Analyst",
+        round: "Screen", panelist: "Lila Bose", startsAt: "2026-12-11T05:00:00Z" });
+      const ambiguous = await t.send("Book Uma Shah's final round");
+      ambiguous.notCalledTool("create_interview");
+      ambiguous.notEvent("interaction.opened");
+      const first = screen.interviews[0];
+      const target = first.id + " " + first.startsAt + " 0";
+      for (const prompt of ["Move " + target, "Cancel " + target + " screen-b"]) {
+        const guessed = await t.send(prompt);
+        guessed.notCalledTool("change_interview");
+        guessed.notEvent("interaction.opened");
+      }
+      const selected = await t.send("Cancel " + target + " screen-a");
+      selected.awaitingInput();
+      await selected.session.respondAll("deny");
+      t.check(store.brief("screen-a").interviews[0].status, equals("scheduled"));
+      t.check(store.brief("screen-b").interviews[0].status, equals("scheduled"));
     } finally {
       store.close();
     }
