@@ -1,4 +1,4 @@
-import { reviewRoute } from "../../core/review-route.mjs";
+import { blockTrackerActions } from "../../core/review-route.mjs";
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
@@ -6,7 +6,7 @@ import { bookingReceipt, displayStart, latestRequest, selectedCandidate, withSto
 
 export default defineDynamic(async ctx => {
   const request = await latestRequest(ctx);
-  return reviewRoute(request).pasted ? null : changeTool(request);
+  return blockTrackerActions(request) ? null : changeTool(request);
 });
 
 function changeTool(request: string) {

@@ -33,7 +33,7 @@ export async function latestRequest(ctx: DynamicContext) {
   const requests = messages.flatMap(message => {
     if (message.role !== "user") return [];
     if (typeof message.content === "string") return [message.content];
-    return message.content.flatMap(part => part.type === "text" ? [part.text] : []);
+    return [message.content.flatMap(part => part.type === "text" ? [part.text] : []).join("\n")];
   });
   return requests.at(-1) ?? "";
 }

@@ -1,4 +1,4 @@
-import { reviewRoute } from "../../core/review-route.mjs";
+import { blockTrackerActions } from "../../core/review-route.mjs";
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
@@ -10,7 +10,7 @@ const label = z.string().min(1).max(100).refine(value =>
 
 export default defineDynamic(async ctx => {
   const request = await latestRequest(ctx);
-  return reviewRoute(request).pasted ? null : bookingTool(request);
+  return blockTrackerActions(request) ? null : bookingTool(request);
 });
 
 function bookingTool(request: string) {

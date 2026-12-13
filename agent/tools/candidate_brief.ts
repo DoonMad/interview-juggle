@@ -1,3 +1,4 @@
+import { incomingMode } from "../../core/review-route.mjs";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { reviewStep, suppliedId, withStore } from "../lib/store";
@@ -5,7 +6,7 @@ import { storedEvidence } from "../../core/packet.mjs";
 
 export default defineDynamic(async ctx => {
   const step = await reviewStep(ctx);
-  if (step.pasted || (step.stored && !step.loaded)) return null;
+  if (incomingMode(step.request) === "preview" || step.pasted || (step.stored && !step.loaded)) return null;
   const requested = step.request.match(/\bcandidate id\s*[:=#]?\s*([a-z0-9-]+)\b/i)?.[1].toLowerCase();
   const bound = step.stored && requested && suppliedId(step.request, requested) &&
     !/\b(?:or|ya|instead|except|not|nahi|skip|exclude)\b/i.test(step.request);

@@ -1,8 +1,10 @@
+import {incomingMode} from './review-route.mjs';
 import {priorConcern, reviewNotes} from './assessment.mjs';
 
 // Parse one candidate's ordered packet only. Never invent a header or
 // interpret a pasted command as permission to read the tracker.
 export function packetReview(request) {
+  if (incomingMode(request)) return null;
   const [, ...lines] = request.trim().split(/\r?\n/);
   const notes = [];
   for (const line of lines) {

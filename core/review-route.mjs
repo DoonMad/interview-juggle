@@ -1,6 +1,22 @@
+// Classify only the recruiter's instruction before the first payload marker.
+// A quoted request to record, delegate, or save feedback has no authority.
+export function incomingMode(request) {
+  const first = request.trim().split(/\r?\n|["“]|(?:message|text) begins here\b/i, 1)[0];
+  const instruction = first.split(/:\s+(?!\d)/, 1)[0];
+  if (!/\b(?:candidate(?:'s|’s| ka| ke)? (?:message|email|mail|reply|text|msg)|(?:message|email|reply|text) from (?:a |the )?candidate|(?:review|record)_incoming|verified (?:link problem|message)|(?:update|add to) (?:the )?risk queue)\b/i.test(instruction)) return null;
+  const write = /^(?:(?:please|can you|could you|kindly)\s+)*(?:record_incoming|record|save|log|update|add to)\b/i.test(instruction) ||
+    /\b(?:record|save)\s+kar(?:o| do)\b/i.test(instruction);
+  return write && !/\b(?:preview|review only|do not|don't|don’t|mat|nahi|without)\b/i.test(instruction) ? 'record' : 'preview';
+}
+
+export function blockTrackerActions(request) {
+  return !!incomingMode(request) || reviewRoute(request).pasted || storedReview(request);
+}
+
 // Reduce the choices on clearly attributed pasted reviews. This is a routing
 // hint. Every write still needs its own validation and approval policy.
 export function reviewRoute(request) {
+  if (incomingMode(request)) return {pasted:false, second:false};
   const [header, ...body] = request.trim().split(/\r?\n/);
   // Only the request can choose tools. Text inside the notes is evidence.
   const instruction = header
@@ -18,6 +34,7 @@ export function reviewRoute(request) {
 // Gate only explicit stored feedback reviews. Normal lookups, dashboard
 // requests, and note writes must remain able to read a brief directly.
 export function storedReview(request) {
+  if (incomingMode(request)) return false;
   return /\b(?:stored|tracker|on file|saved)\b/i.test(request) &&
     /\b(?:panel notes?|feedback)\b/i.test(request) && /\bcandidate id\b/i.test(request) &&
     !/\b(?:save|prepare|record|dispatch|cancel|reschedule|trackerQuestion|openQuestions|review_incoming)\b/i.test(request);

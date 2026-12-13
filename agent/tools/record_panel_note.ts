@@ -1,7 +1,7 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { reviewRoute } from "../../core/review-route.mjs";
+import { blockTrackerActions } from "../../core/review-route.mjs";
 import { latestRequest, withStore } from "../lib/store";
 
 const tool = defineTool({
@@ -21,4 +21,4 @@ const tool = defineTool({
   },
 });
 
-export default defineDynamic(async ctx => reviewRoute(await latestRequest(ctx)).pasted ? null : tool);
+export default defineDynamic(async ctx => blockTrackerActions(await latestRequest(ctx)) ? null : tool);
