@@ -11,6 +11,14 @@ function interview(id, feedback = [], patch = {}) {
   return {id, round:'Case study', panelists:['Mira'], startsAt:start, status:'completed',
     feedback, feedbackAssessment:feedback.map(assessNote), ...patch};
 }
+test('a conflicting decision counts as a gap until a clear panelist update', () => {
+  const notes = [note('Explained SQL joins. Recommend advancing but recommend holding.')]
+  const gaps = () => panelInsights([interview('case',notes)])[0].rounds[0].gaps
+  assert.deepEqual(gaps(),['Conflicting recommendations'])
+  notes.push(note('Recommend holding.'))
+  assert.deepEqual(gaps(),[])
+})
+
 function element() {
   let children = [];
   return {

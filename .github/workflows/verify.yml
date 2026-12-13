@@ -14,6 +14,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: node --test research/feedback/evaluate.test.mjs research/scheduling/cases.test.mjs
       - run: npm run typecheck
       - run: npm run eval:offline
       - run: npm run build

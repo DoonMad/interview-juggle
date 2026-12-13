@@ -1,4 +1,6 @@
 import { alternatives, findWork } from './assistant.js'
+import { renderCoach } from './coach.js'
+import { renderInsights } from './insights.js'
 
 const workspace = document.querySelector('#workspace')
 const review = document.querySelector('#review')
@@ -137,6 +139,8 @@ function briefBody(b, selected, interviewId) {
   const risk = b.risks.find(r => r.interviewId === interviewId && (!selected || r.id === selected.id))
   const others = b.risks.filter(r => r !== risk)
   return '<h3>Manager brief</h3><p>' + esc(b.summary) + '</p>' +
+    '<a class="secondary report-link" target="_blank" rel="noopener noreferrer" href="/manager/' +
+    encodeURIComponent(b.candidateId) + '">Open printable manager brief ↗</a>' +
     '<h3>Interview history</h3><ul class="history">' + [...b.interviews].reverse().map(i =>
       '<li><div class="eyebrow">' + esc(slot(i) + ' · ' + roundStatus(i)) + '</div><strong>' + esc(i.round) +
       '</strong><small>' + esc(i.panelists.join(', ')) + '</small>' + (i.feedback.map(f =>
@@ -163,8 +167,27 @@ function noteForm(i) {
   if (i.status === 'cancelled' || Date.parse(i.startsAt) > Date.parse(data.now)) return ''
   return '<details class="note"><summary>Record panel feedback</summary><form id="note-form" data-id="' + esc(i.id) +
     '"><label>Panelist<select name="panelist">' + i.panelists.map(p => '<option>' + esc(p) + '</option>').join('') +
-    '</select></label><label>Feedback<textarea name="text" required maxlength="4000" rows="3"></textarea></label><button class="secondary">Save feedback</button></form></details>'
+    '</select></label><label>Feedback<textarea name="text" required maxlength="4000" rows="3" aria-describedby="coach-hint"></textarea></label>' +
+    '<small id="coach-hint">Draft coach · Add the panelist’s exact words. Suggestions stay local.</small>' +
+    '<div id="coach" aria-live="polite"></div><button class="secondary">Save feedback</button></form></details>'
 }
+let coachTimer
+document.addEventListener('input', e => {
+  const form = e.target.closest('#note-form')
+  if (!form) return
+  clearTimeout(coachTimer)
+  const output = form.querySelector('#coach')
+  output.replaceChildren()
+  const item = data.interviews.find(i => i.id === form.dataset.id)
+  if (!item || !form.elements.text.value.trim()) return
+  coachTimer = setTimeout(() => {
+    if (!form.isConnected) return
+    const result = renderCoach(output, {text:form.elements.text.value, panelist:form.elements.panelist.value,
+      role:item.role, round:item.round})
+    output.dataset.status = result.status
+    if (result.status === 'usable') output.querySelector('h3').textContent = 'Draft includes an observation and a next step'
+  }, 250)
+})
 function signalBody(r) {
   const actions = data.actions.filter(a => a.kind === r.kind && a.interviewId === r.interviewId)
   const pending = actions.find(a => a.status === 'pending')
@@ -213,7 +236,7 @@ function render() {
   document.querySelector('.profile .avatar').textContent = pilot ? 'R' : 'P'
   document.querySelector('.profile strong').textContent = pilot ? 'Recruiter' : 'Priyanka'
   document.querySelector('.profile small').textContent = pilot ? 'Local workspace · IST' : 'Recruiter · Pune'
-  const titles = { queue: date(data.now, { weekday: 'long' }) + ' queue', interviews: 'Interviews', actions: 'Action log' }
+  const titles = { queue: date(data.now, { weekday: 'long' }) + ' queue', interviews: 'Interviews', actions: 'Action log', insights:'Insights' }
   document.querySelectorAll('#nav [data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current') })
   const roles = new Set(data.interviews.map(i => i.role)).size
   const counts = [
@@ -230,9 +253,10 @@ function render() {
     (view === 'queue' ? '<div class="metrics">' + counts.map(([count,label,style,description]) => '<div class="metric ' + style +
       '"><span>' + esc(label) + '</span><strong>' + count + '</strong><small>' + esc(description) +
       '</small></div>').join('') + '</div>' : '') +
-    (view === 'actions' ? actionLog() : data.interviews.length ? '<div class="split' + (detailOpen ? ' detail-open' : '') + '">' +
+    (view === 'insights' ? '<div id="insights"></div>' : view === 'actions' ? actionLog() : data.interviews.length ? '<div class="split' + (detailOpen ? ' detail-open' : '') + '">' +
       (view === 'queue' ? signalList() : interviewList()) + inspector() + '</div>' :
       '<section class="panel empty"><h2>Start your interview roster</h2><p>Choose New interview to schedule a round or log a past interview and record feedback.</p></section>')
+  if (view === 'insights') renderInsights(document.querySelector('#insights'), data.interviews)
 }
 function focusDetail() {
   const title = workspace.querySelector('.person h2')

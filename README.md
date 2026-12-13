@@ -25,6 +25,10 @@ Open **http://127.0.0.1:4173**. The local dashboard and SQLite tracker work with
 
 ## Find work and check later slots
 
+Open **Record panel feedback** on a past round and type “Good guy, go ahead.” The local draft coach asks for a role-specific example. Try “Explained SQL joins. Recommend advancing. Do not advance.” It asks which recommendation stands. Saving preserves the original words and flags the conflict. A later clear recommendation from that panelist can resolve it. Only enter feedback the panelist actually gave.
+
+**Insights** shows sample counts, gaps, repeated scores and median time to the first note. Timing includes the interview itself. Identical panelist names may be grouped together. **Manager brief → Open printable manager brief** opens an internal view with original panel notes and feedback questions. Print or save a PDF locally. Private recruiter notes and candidate correspondence are omitted. Anyone with access to the local app can read this report. Never send it to a candidate.
+
 Open **Assistant** on any dashboard screen. **Who is waiting?** lists unresolved broken-link and offer-deadline risks. It does not monitor a live inbox. Try **Missing feedback**, **Pending drafts**, a candidate ID or “Why is Rohit at risk?”. Searches stay in the browser. Choose **Ask Eve** on one result for a validated question, or **Inspect evidence** to review a draft. Only the existing review flow can record delivery.
 
 For a future manual interview choose **Reschedule**. Suggested later starts use one-hour slots on weekdays from 10:00 to 17:00 IST over the next seven days. They exclude candidate and panelist overlaps in the local roster. Confirm external availability before saving. A suggestion fills the form without moving the booking.

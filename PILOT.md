@@ -24,6 +24,8 @@ A candidate ID belongs to one name and role. Use a new ID for a separate applica
 
 ## Connect Vercel Eve if needed
 
+The local draft coach runs while typing panel feedback. **Insights** shows panel-level counts with expandable contributing rounds. **Manager brief → Open printable manager brief** creates an internal report with original panel notes. Review before printing and never send it to candidates. Private notes stay out of this view. This pilot has no role-based access controls.
+
 From the same folder in another PowerShell terminal run
 
 ```powershell
@@ -39,7 +41,7 @@ Use `/login` in Eve for interactive model access. If you set a custom database p
 With dependencies installed, run
 
 ```sh
-node --test tests/*.test.mjs research/feedback/evaluate.test.mjs
+node --test tests/*.test.mjs research/feedback/evaluate.test.mjs research/scheduling/cases.test.mjs
 npm run typecheck
 npm run eval:offline
 npm run build
