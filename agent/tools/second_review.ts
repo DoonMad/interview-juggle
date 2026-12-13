@@ -19,5 +19,5 @@ const second = defineWorkflowTool({
 
 export default defineDynamic(async ctx => {
   const step = await reviewStep(ctx);
-  return step.second && step.loaded && (!step.pasted || step.packet) && !step.delegated ? second : null;
+  return step.second && step.loaded && (!step.stored || step.pasted || step.brief) && !step.delegated ? second : null;
 });

@@ -43,3 +43,11 @@ export function packetReview(request) {
   const evidence = notes.map(n => ['Evidence', n.panelist, n.round, n.date, n.text.trim()].join(' | '));
   return ['Status | ' + status, ...evidence, 'Gap | ' + gap, 'Owner | ' + owner, 'Question | ' + question].join('\n');
 }
+
+export function storedEvidence(interviews) {
+  const date = new Intl.DateTimeFormat('en-GB', {
+    day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Kolkata'
+  });
+  return interviews.flatMap(({round, feedback}) => feedback.map(({panelist, text, at}) =>
+    ['Evidence', panelist, round, at ? date.format(new Date(at)) : 'unknown', text].join(' | ')));
+}

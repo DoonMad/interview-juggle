@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
-import {packetReview} from '../core/packet.mjs';
-import {reviewRoute} from '../core/review-route.mjs';
+import {packetReview, storedEvidence} from '../core/packet.mjs';
+import {reviewRoute, storedReview} from '../core/review-route.mjs';
 import {reviewNotes} from '../core/assessment.mjs';
 import test from 'node:test';
 import {coach} from '../core/coach.mjs';
@@ -177,4 +177,13 @@ test('English and Hinglish exclusions keep tracker and reviewer out of pasted re
     "Review the feedback. Don't get a second opinion", 'Please review this and do not save']) {
     assert.deepEqual(reviewRoute(header + '\nRound 2 | unknown | Isha\nStrong SQL.'), {pasted:true,second:false}, header);
   }
+});
+
+test('stored reviews preserve original quotes and use the note day in IST', () => {
+  assert.equal(storedReview('Compare stored feedback for candidate ID S10'), true);
+  assert.equal(storedReview('Save the feedback to the tracker for candidate ID S10'), false);
+  assert.equal(storedReview('Show the tracker for candidate ID S10'), false);
+  assert.deepEqual(storedEvidence([{round:'Screen', feedback:[
+    {panelist:'Maya', at:'2026-12-07T21:15:00Z', text:'He said “no”. SQL not assessed.'}
+  ]}]), ['Evidence | Maya | Screen | 8 Dec 2026 | He said “no”. SQL not assessed.']);
 });

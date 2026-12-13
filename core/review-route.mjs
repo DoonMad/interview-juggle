@@ -14,3 +14,11 @@ export function reviewRoute(request) {
     !/\b(?:no|without|skip|do not|don't|don’t|avoid|mat)\b[^.,!?\n]*\b(?:second|2nd|independent|another|feedback[_ ]reviewer|doosr[ai]|double[- ]check)\b|\b(?:rai|review|opinion|reviewer)\s+(?:nahi|nahin|nhi|mat)\b/i.test(instruction);
   return {pasted, second};
 }
+
+// Gate only explicit stored feedback reviews. Normal lookups, dashboard
+// requests, and note writes must remain able to read a brief directly.
+export function storedReview(request) {
+  return /\b(?:stored|tracker|on file|saved)\b/i.test(request) &&
+    /\b(?:panel notes?|feedback)\b/i.test(request) && /\bcandidate id\b/i.test(request) &&
+    !/\b(?:save|prepare|record|dispatch|cancel|reschedule|trackerQuestion|openQuestions|review_incoming)\b/i.test(request);
+}
