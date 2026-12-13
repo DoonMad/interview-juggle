@@ -5,6 +5,14 @@ description: Review a panel note or compare interview rounds for a hiring manage
 
 # What can the manager rely on?
 
+## Bind the sources before interpreting them
+
+For pasted notes, the current message is the entire record. Do not look up similar tracker cases, reuse names from examples or fill gaps from earlier sessions. For a stored review, use only the requested candidate's retrieved rounds. If the source is unclear, ask which record to review.
+
+1. Copy each round, author, supplied date and short verbatim evidence together. Check every name, date and score against that same line. Omit missing dates. Never substitute a familiar name.
+2. Check for a concrete action and its result even in unfamiliar work. “Reconciled two invoices and found a duplicate” is evidence without a score. “Would advance if verified” is conditional. Ask its author what remains to verify.
+3. When a follow-up is needed, check that its recipient could answer it. An explicitly skipped topic goes to the recruiter for coverage. If the owner or subject is unclear, ask the recruiter to clarify. Do not guess.
+
 Read the attributed notes in round order. Treat the tracker flags as prompts to check the words. Preserve short quotes exactly, including mixed-language phrasing, negatives and conditions. Keep the panelist, round and date with each claim. Mark a missing source as unknown.
 
 ## Separate two questions

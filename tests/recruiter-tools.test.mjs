@@ -3,7 +3,16 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {openStore} from '../core/store.mjs'
 import {watchEvent} from '../scripts/watch-calendar.mjs'
-import {conversations} from '../web/chat.mjs'
+import {conversations,supportedEvidence} from '../web/chat.mjs'
+
+test('quoted evidence and ratings must belong to one identified source',()=>{
+  const rounds = [{round:'Screen',feedback:[{panelist:'Nina',text:'Reconciled invoices, 2/5.'}]},
+    {round:'Final',feedback:[{panelist:'Adi',text:'Good.'}]}]
+  assert.ok(supportedEvidence('Nina (Screen) said “Reconciled invoices” and gave 2/5.',rounds))
+  for (const reply of ['Unknown said “Good.”','Nina (Final) gave 2/5.', 'Nina gave 5/5.',
+    'Adi and Nina said “Good.”', '2/5.', 'Adi said “Good work.”'])
+    assert.equal(supportedEvidence(reply,rounds),false,reply)
+})
 
 const event = JSON.parse(readFileSync(new URL('../fixtures/imran-calendar.json',import.meta.url)))
 test('watch processes real fixture revisions in sequence, backs off, deduplicates and stops',async t=>{
@@ -48,6 +57,13 @@ test('chat keeps follow-ups together, excludes recruiter notes and invalidates c
   await assert.rejects(chat.ask({...next,candidateId:'imran'}),{status:409})
   assert.equal((await chat.ask(next)).threadId,first.threadId)
   assert.equal(calls[1],next.message)
+  for (const reply of ['Arjun Mehta rated this 2/5.', 'Neha said “Excellent result”.',
+    'The technical round scored 2/5.', 'Arjun said “Struggled with concurrency, 2/5.”']) {
+    delivery.result = async()=>({status:'completed',reply})
+    const safe = await chat.ask(next)
+    assert.equal(safe.source,'tracker',reply)
+    assert.match(safe.answer,/Neha Singh/)
+  }
   delivery.result = async()=>({status:'completed',reply:'{"name":"tool","arguments":{}}'})
   const fallback = await chat.ask(next)
   assert.equal(fallback.source,'tracker')

@@ -27,6 +27,14 @@ export function bookingReceipt<T extends { startsAt: string, candidate: string, 
 
 // Never use tool results, assistant replies or a previous booking as permission
 // to pick a new reference or disambiguate two people with the same name.
+export function pastedPanelReview(text: string) {
+  const intent = text.split("|", 1)[0];
+  if (/\b(?:candidate message|review_incoming|record_incoming)\b/i.test(intent)) return false;
+  return /\b(?:panel|feedback|interviewer|panelist)\b/i.test(intent) &&
+    /\b(?:review|compare|analyse|analyze|assess|summarize|summarise)\b/i.test(intent) &&
+    text.split("\n").some(line => line.split("|").filter(field => field.trim()).length >= 3);
+}
+
 export async function latestRequest(ctx: DynamicContext) {
   const messages = await ctx.messages();
   const requests = messages.flatMap(message => {

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start:local": "node scripts/local.mjs",
+    "start:chatgpt": "node scripts/local.mjs --chatgpt",
     "stop:local": "node scripts/local.mjs --stop",
     "build": "eve build",
     "dev": "eve dev --host 127.0.0.1 --no-default-extensions",

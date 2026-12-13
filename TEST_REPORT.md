@@ -1,5 +1,11 @@
 # Verification
 
+## Model choice and panel evidence · 13 December
+
+Node 26 passed 158 tests, typecheck, build, stress seed 1212, 111 scripted Eve gates and 130 exact incoming-message fixtures. Extracted agent and pilot ZIPs passed 93 and 158 tests respectively. The dashboard falls back to tracker evidence on unsupported double-quoted text or /5 ratings. This check cannot verify general paraphrases or direct Eve responses.
+
+Live synthetic diagnostic after restart, one generation per case. Qwen assigned skipped concurrency to the hiring manager, emitted a tool payload for a complete tariff observation, missed the author of a conditional cost-allocation recommendation and omitted the later owner of a cash-flow question. None of four fully answered the request. ChatGPT correctly assigned the skipped case to the recruiter. Only this case was rerun hosted. These are development probes, not a blind comparison. Keep a human reviewer and repeat both profiles on the same fresh cases before claiming improvement.
+
 ## Recorded messages · 13 December
 
 156 tests, 111 offline Eve gates, 130 message regressions, typecheck, stress 1212 and build passed. The initial test incorrectly expected all pending approvals to remain valid. The corrected assertion checks exactly which ones expire. Chrome verified a 6-to-8 queue change, separate HR and candidate drafts, rejection, simulated approval and resolution. The reported 7/10 Qwen skill score is a separate evaluation pending reproduction in #28.

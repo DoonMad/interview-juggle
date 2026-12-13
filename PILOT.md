@@ -1,5 +1,7 @@
 # The Interview Juggle · local pilot
 
+**Choose the demo model on Windows.** After setup, use `npm run start:chatgpt` for the dashboard and Eve with your ChatGPT subscription. This skips Qwen and overrides the local model flag for the launched processes only. AI requests send interview context to the provider and count against account limits. Use fictional records. If sign-in is needed, stop the launcher, run `npm run dev`, enter `/login`, then exit and relaunch. Switch with `npm run stop:local` followed by `npm run start:local` for local Qwen. There is no automatic provider switch.
+
 Select Meera’s interview and click **Review message**. Verify the sender, round and receipt time in IST. Try “My meeting link is broken. Kal interview reschedule kar sakte hain? I have another offer. I must respond by Friday.” Check the quotes, offer deadline and clarification for “kal”. **Record message & update queue** shares evidence with Eve and the manager brief, raising one candidate follow-up and one HR deadline. **Mark message resolved** closes the selected message risk. Saving evidence privately leaves the queue unchanged. No inbox monitoring, booking changes or sends happen during ingestion.
 
 Use this workspace to rehearse one recruiter's day with fictional records. It stores data on this computer. Use synthetic names and notes while evaluating it. Anyone with local access to the workspace can read the records. The pilot has no accounts, encryption at rest or retention controls.

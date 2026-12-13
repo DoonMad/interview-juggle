@@ -26,4 +26,10 @@ test('local startup rejects unsafe or inconsistent .env settings before launchin
       assert.equal(result.status,1,setting)
       assert.match(result.stderr,message)
     }
+    const script = fileURLToPath(new URL('../scripts/local.mjs',import.meta.url))
+    writeFileSync(join(cwd,'.env'),'RECRUITER_LOCAL_MODEL=1\nRECRUITER_MODEL_PORT=4173')
+    const check = (...flags) => spawnSync(process.execPath,[script,'--chatgpt',...flags],
+      {cwd,env,encoding:'utf8',timeout:5000}).stderr
+    assert.match(check(),/Install dependencies/)
+    assert.match(check('--reuse-model'),/either ChatGPT/)
   })
