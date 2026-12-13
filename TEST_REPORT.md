@@ -1,5 +1,9 @@
 # Verification
 
+## Recorded messages · 13 December
+
+156 tests, 111 offline Eve gates, 130 message regressions, typecheck, stress 1212 and build passed. The initial test incorrectly expected all pending approvals to remain valid. The corrected assertion checks exactly which ones expire. Chrome verified a 6-to-8 queue change, separate HR and candidate drafts, rejection, simulated approval and resolution. The reported 7/10 Qwen skill score is a separate evaluation pending reproduction in #28.
+
 ## Message review · 13 December
 
 At integration, 152 Node tests, 106 offline Eve gates, all 130 synthetic regression messages, typecheck, stress seed 1212 and build passed. Fresh extractions passed 89 agent and 152 pilot tests. Verified in Chrome with a disposable database, including a narrow viewport, ambiguous kal, conflicting withdrawal, literal HTML, private note persistence, draft preservation and a reviewed move to 14 December at 15:45 IST.

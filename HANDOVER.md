@@ -1,5 +1,7 @@
 # Apoorva's handover
 
+Rehearse the Meera example in README. Check the current submission form’s accepted formats with the organisers before uploading code. The local PDF and MP4 use fictional records. Delivery is simulated.
+
 Abdul's #25 merged at 38b9fcc. Use Review message on the dashboard. Chat remains restricted to candidate briefs. Ask Eve “Use review_incoming to review this candidate message received at 2026-12-09T17:30:00+05:30. Message begins here. Please reschedule to Friday. Actually, Monday instead.” Check for Monday, 14 December and a continuous evidence quote. The tool is read-only. It also detects link failures, competing offers and possible withdrawals.
 
 ## Local launch
