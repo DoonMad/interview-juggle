@@ -2,6 +2,10 @@
 
 Use this workspace to rehearse one recruiter's day with fictional records. It stores data on this computer. Use synthetic names and notes while evaluating it. Anyone with local access to the workspace can read the records. The pilot has no accounts, encryption at rest or retention controls.
 
+## One-command Windows demo with Qwen
+
+On Windows x64 with Vulkan and Node 26, run `npm ci`, copy `.env.example` to `.env` if absent, then run `.\scripts\start-local-model.ps1 -PrepareOnly` once in PowerShell (about 2.5 GB). Run `npm run start:local`, wait for **Ready** and open http://127.0.0.1:4173. Use `npm run stop:local` from the same folder in another terminal to stop all three services. To use an empty live-clock workspace, set `RECRUITER_MODE=pilot` with a fresh database file before starting.
+
 ## Start an empty workspace
 
 Install Node.js 26.x. From the extracted interview-juggle folder run

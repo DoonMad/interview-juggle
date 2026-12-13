@@ -8,6 +8,8 @@
     "#evals/*": "./evals/*"
   },
   "scripts": {
+    "start:local": "node scripts/local.mjs",
+    "stop:local": "node scripts/local.mjs --stop",
     "build": "eve build",
     "dev": "eve dev --host 127.0.0.1 --no-default-extensions",
     "demo": "node web/server.mjs",

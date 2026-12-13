@@ -1,5 +1,11 @@
 # Verification
 
+## Local launcher · 13 December
+
+Windows with default Node 25.5.0 used cached Node 26.15.0. Verified duplicate start refusal, interruption while loading, reuse of an existing model, an isolated 30-interview demo, and cold startup of Qwen, Eve and the dashboard with an existing 33-record database. Cold startup took about four minutes under memory pressure. The original two-minute limit was extended to six minutes for Qwen. The shutdown command released all three ports. Live chat returned both a generated answer and a tracker fallback in separate tests. Check speaker and round attribution against the manager brief.
+
+116 tests, 99 offline gates, typecheck, stress seed 1212 and build passed. Extracted agent and pilot passed 54 and 116 tests. Neither archive contained a private .env, database or model.
+
 ## Scheduling review · 13 December
 
 Node 26.15.0 on #21 with follow-up safeguards passed 115/115 tests, 99/99 offline Eve checks, typecheck, stress seed 1212 and build. Fresh ZIP extractions passed 54/54 agent and 115/115 pilot tests. The scripted model proposed an unrelated unique record, an excluded namesake and placeholder references. No approval opened and the tracker stayed unchanged. Natural language outside these examples remains fallible. No live model run in this review.
