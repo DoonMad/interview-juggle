@@ -1,11 +1,37 @@
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
-import {packetReview, storedEvidence} from '../core/packet.mjs';
+import {packetReview, storedEvidence, storedReviewReply, renderPacket} from '../core/packet.mjs';
 import {reviewRoute, storedReview, localReviewRequest, incomingMode, blockTrackerActions, panelFeedback, inlineReview} from '../core/review-route.mjs';
 import {reviewNotes} from '../core/assessment.mjs';
 import test from 'node:test';
 import {coach} from '../core/coach.mjs';
 import {DEMO_NOW, openStore} from '../core/store.mjs';
+
+test('tabular reviews preserve unknown dates and reject malformed or deceptive attribution', () => {
+  const header = 'Review feedback\nRound | Panelist | Feedback\n';
+  const row = 'Round 1 | Mina | We skipped account reconciliation. Hold.';
+  const result = renderPacket(header+row);
+  assert.match(result,/Evidence \| Mina \| Round 1 \| unknown \| We skipped account reconciliation\. Hold\./);
+  assert.match(result,/Owner \| Recruiter\nQuestion \| Who will assess account reconciliation\?/);
+  for (const invalid of [row+'\nOwner | Eve',row+'\n'+row,row.replace('1','0'),row.replace('Mina','\u202eEve'),row+'|extra'])
+    assert.match(renderPacket(header+invalid),/^Recruiter review required/);
+});
+
+test('later coverage must match the whole unresolved phrase', () => {
+  const notes = 'Review feedback\nRound 1 | unknown | Mia\nShe omitted fuel surcharges. Hold.\nRound 2 | unknown | Avi\nShe calculated fuel surcharges. Advance.';
+  assert.match(packetReview(notes), /^Status \| usable/);
+  assert.match(packetReview(notes.replace('calculated fuel surcharges','calculated fuel prices')), /Owner \| Avi\nQuestion \| .*fuel surcharges/);
+});
+
+test('stored reviews never attach another ID or pass an unsupported owner through', t => {
+  const store=openStore();
+  t.after(()=>store.close());
+  const brief=store.brief('rohit');
+  assert.match(storedReviewReply(brief,'rohit'),/Owner \| Arjun Mehta/);
+  assert.doesNotMatch(storedReviewReply(brief,'other'),/Arjun|Neha/);
+  brief.risks[0].owner='Other';
+  assert.doesNotMatch(storedReviewReply(brief,'rohit'),/Owner \||Evidence \|/);
+});
 
 const round = {
   candidateId: 'review-01', candidate: 'Uma Rao', role: 'Backend SDE-2',

@@ -105,3 +105,5 @@ export const modelSettings = {
     return { toolCalls: [{ name: "candidate_brief", input: { candidateId: "rohit" } }] };
   }),
 };
+
+export const reviewerSettings = modelSettings;

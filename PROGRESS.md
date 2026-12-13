@@ -1,5 +1,9 @@
 # Progress
 
+## 13 December · Verified review flow
+
+The shared review work through #29 now feeds a deterministic Eve response for structured notes and explicit stored feedback reviews. Tested final answers, source fidelity, owner selection, malformed input and approval regressions. See TEST_REPORT.md. Keep #28 open for unconstrained free-form language. Final submission packaging belongs to the team.
+
 ## 13 December · PR #29 follow-up
 
 - [x] Merge main through #31 at `919aa62` and preserve incoming evidence, approvals and both packages. Isolate inline feedback and bind quoted words to their source.

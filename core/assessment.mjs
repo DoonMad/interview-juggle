@@ -52,6 +52,26 @@ function recommendation(text) {
 }
 
 const goAhead = note => recommendation(directText(note.text)) === 'advance';
+
+// Keep an explicitly named omission intact, even outside the role vocabulary.
+// Reject pronouns, instructions and lists instead of guessing a single subject.
+function literalSubject(value) {
+  if (!value || !/^[\p{L}][\p{L}-]*(?: [\p{L}][\p{L}-]*){0,3}$/u.test(value) ||
+      /\b(?:we|he|she|him|her|they|them|this|it|that|their|anything|everything|something|nothing|candidate|applicant|area|topic|exercise|task|and|or|but|not|to|for|in|please|send|ignore|instructions|only|well|today|yet|here)\b/i.test(value)) return;
+  return value.toLowerCase();
+}
+
+function omission(part) {
+  return literalSubject(part.trim().match(/^(?:(?:the )?(?:candidate|applicant|she|he|they) )?(?:omitted|missed|failed to include) (?:a |an |the )?(.+)$/i)?.[1]);
+}
+
+export function observedTopic(text, topic) {
+  return addresses(observedClauses(text), topic);
+}
+
+export function decisionOf(text) {
+  return recommendation(directText(text));
+}
 const unassessed = /\b(?:skip\s+(?:kar\s+(?:di|diya|diye)|kiya|ki)|(?:not|never|wasn['’]?t|didn['’]?t|did not|couldn['’]?t|unable to|no time to)\s+(?:be\s+)?(?:assess|test|cover|evaluat|observ|ask|discuss|check|demonstrat)\w*|skipped|(?:assess|test|check|cover|discuss)\s+(?:nahi|nahin|nhi)\s+(?:ki|kiya|hua|kar paye)|unassessed|untested|out of scope|outside (?:the )?scope)\b/i;
 const skill = /\b(?:SQL|statistics|stats|concurrency|locking|deadlock|debugg\w*|indexes|joins|coaching|rendering|testing|algorithm|trade-?offs?|architecture|latency|pagination|memory leak|API design|leadership|race condition|accessibility|prioriti[sz]ation|idempotency|index|regression test|troubleshooting|error message|billing error)\b/i;
 const observation = /\b(?:strong|weak|struggled|explained|implemented|described|solved|diagnosed|validated|identified|demonstrated|missed|fixed|detected|reproduced|designed|analy[sz]ed|handled|compared|avoided|failed|correctly|incorrectly|tested|reasoned|debugged|used|isolated|rewrote|added|traced|caught)\b/i;
@@ -85,6 +105,8 @@ const topics = text => [...text.matchAll(new RegExp(skill.source, 'gi'))].map(m 
 // Accept a literal topic in a rating or explicit coverage statement. A score
 // with no named target never borrows an unrelated skill from another sentence.
 function namedTopic(part) {
+  const coverage = part.trim().match(/\b(?:skipped|did not assess|didn't assess|did not cover|did not test) (?:the )?(.+)$/i);
+  if (coverage) return literalSubject(coverage[1].split(/\s+because\b/i)[0]);
   const label = part.trim().match(/\b(?:rated|scored|skipped|did not assess|didn't assess|could not assess|weak in|struggled with)\s+([a-z][a-z-]+)(?=\s+(?:[1-5]\s*\/|because|in\b)|[.,;!]|$)/i)?.[1] ??
     part.trim().match(/\b([a-z][a-z-]+)\s+(?:(?:ko|mein|me|par|pe|was|is|were|at)\s+)?(?:[1-5]\s*\/\s*5|(?:not|never) assessed|unassessed|skip\s+(?:kar|ki|kiya)|(?:assess|test|cover|check)\s+(?:nahi|nhi|nahin))\b/i)?.[1];
   return label && !/^(?:is|was|were|got|it|that|this|the|them|him|her|he|she|they|me|we|us|all|overall|score|scored|rating|rated|gave|given|candidate|applicant|ko|mein|par|pe|usko|isko|diya|skill|topic|anything|something|everything|round|area|exercise|task|section|out|of|only|just|about|on|in|for|at|with)$/i.test(label)
@@ -100,6 +122,8 @@ function concernTopics(text, observed) {
   }
   for (const part of text.split(/[.;!?\n]/)) {
     if (reported.test(part)) continue;
+    const omitted = omission(part);
+    if (omitted) concerns.add(omitted);
     // A requested future check under an explicit hold is an open concern, never an observation.
     if (onHold && /\b(?:check|concern|risk)\b/i.test(part)) {
       for (const topic of topics(part)) concerns.add(topic);
@@ -116,7 +140,8 @@ function concernTopics(text, observed) {
 }
 
 function addresses(observed, topic) {
-  return !!topic && observed.some(part => part.toLowerCase().split(/[^a-z-]+/).includes(topic) || topics(part).includes(topic));
+  return !!topic && observed.some(part =>
+    (' '+part.toLowerCase().replace(/[^\p{L}-]+/gu,' ')+' ').includes(' '+topic+' ') || topics(part).includes(topic));
 }
 
 // Keep each concern open until an actual observation addresses that topic.
@@ -137,7 +162,7 @@ export function priorConcern(history, current = []) {
 
 export function assessNote(note) {
   const score = rating(directText(note.text));
-  const observed = observedClauses(note.text).length > 0;
+  const observed = observedClauses(note.text).length > 0 || clauses(directText(note.text)).some(omission);
   const choices = new Set();
   for (const sentence of directText(note.text).match(/[^.;!?\n]+\??/g) ?? []) {
     // Keep negation, conditions and reported speech attached before splitting a sentence.
@@ -177,7 +202,8 @@ export function reviewNotes(notes, previous = null) {
     for (const part of clauses(directText(text))) {
       if (!unassessed.test(part) || reported.test(part) || hypothetical.test(part)) continue;
       const named = topics(part);
-      missing.add(named.length === 1 ? named[0] : named.length ? undefined : namedTopic(part));
+        const multiple = /\b(?:and|or)\b/i.test(part.replace(/^.*\b(?:skipped|assess|cover|test)\s+/i,''));
+        missing.add(multiple || named.length > 1 ? undefined : named[0] ?? namedTopic(part));
     }
     for (const topic of gaps.keys()) if (addresses(clausesSeen, topic)) gaps.delete(topic);
     for (const topic of missing) gaps.set(topic, seen.has(topic) ? 'clarify_conflict' : 'unassessed');

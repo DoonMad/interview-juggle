@@ -1,7 +1,7 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { reviewStep } from "../lib/store";
-import { packetReview } from "../../core/packet.mjs";
+import { renderPacket } from "../../core/packet.mjs";
 
 export default defineDynamic(async ctx => {
   const { request, pasted, loaded, packet, second, delegated } = await reviewStep(ctx);
@@ -11,7 +11,7 @@ export default defineDynamic(async ctx => {
     availableInSubagents: false,
     inputSchema: z.strictObject({}),
     execute() {
-      return packetReview(request) ?? "Recruiter review required. Ask for the missing or ambiguous author, round or order. Do not assign a follow-up or guess a topic.";
+      return renderPacket(request);
     },
   });
 });

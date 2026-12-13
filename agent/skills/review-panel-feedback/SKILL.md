@@ -5,6 +5,10 @@ description: Review pasted or stored interview notes, compare rounds, or identif
 
 # Review panel feedback
 
+For a structured private review, the application loads this skill and renders the read-only tool result directly. Never rewrite the returned block. Use one candidate per request. Each note starts with a numbered header like `Round 1 | unknown | Mira` followed by the exact note on the next line. Alternatively use the header `Round | Panelist | Feedback` with one numbered row per note. Never infer an absent date.
+
+For free-form input distinguish an explicit omission from silence. Preserve the entire missing topic, including qualifiers. Look for later evidence that directly covers a previous gap. Opposing votes across rounds belong in private recruiter review if the notes give no narrower issue to clarify. Never turn a panel review into a candidate message.
+
 ## Bind the sources before interpreting them
 
 Use only the current pasted notes or the requested candidate's retrieved rounds. Check every name, date and score against the same source. Do not borrow details from an earlier session. Concrete work counts even without a rating. For example, “Reconciled two invoices and found a duplicate” describes an observation. “Would advance if verified” is conditional. Check that the intended recipient can answer any question.

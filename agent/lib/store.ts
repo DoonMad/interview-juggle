@@ -28,7 +28,7 @@ export function bookingReceipt<T extends { startsAt: string, candidate: string, 
 
 // Never use tool results, assistant replies or a previous booking as permission
 // to pick a new reference or disambiguate two people with the same name.
-export async function latestRequest(ctx: DynamicContext) {
+export async function latestRequest(ctx: Pick<DynamicContext, "messages">) {
   const messages = await ctx.messages();
   const requests = messages.flatMap(message => {
     if (message.role !== "user") return [];
@@ -85,15 +85,20 @@ export function suppliedId(text: string, id: string, candidate = "") {
 
 // Only successful results after the current user input advance this review.
 // This agent publishes a single skill. Never use a note's text as a tool event.
-export async function reviewStep(ctx: DynamicContext) {
+export async function reviewStep(ctx: Pick<DynamicContext, "messages">) {
   const request = await latestRequest(ctx);
   const messages = await ctx.messages();
   let start = messages.length;
   while (start && messages[start - 1].role !== "user") start--;
   const current = messages.slice(start);
+  const candidate = current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
+    part.type === "tool-result" && part.toolName === "candidate_brief" && part.output.type === "json" ? [part.output.value] : [])).at(-1);
+  const failed = current.some(m => m.role === "tool" && m.content.some(part =>
+    part.type === "tool-result" && ["eve__skill","review_packet","candidate_brief"].includes(part.toolName) &&
+    !["text","json"].includes(part.output.type)));
   const done = new Set(current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
     part.type === "tool-result" && ["text", "json"].includes(part.output.type) ? [part.toolName] : [])));
-  return { ...reviewRoute(request), stored: storedReview(request), panel: panelFeedback(request),
+  return { ...reviewRoute(request), failed, candidate, stored: storedReview(request), panel: panelFeedback(request),
     inline: inlineReview(request), request, loaded: done.has("eve__skill"),
     brief: done.has("candidate_brief"), packet: done.has("review_packet"), delegated: done.has("second_review") };
 }
