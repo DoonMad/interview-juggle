@@ -2,6 +2,53 @@
 
 These tests exercise the packaged Eve agent. The eight English and Hinglish prompts came from an independent test author. Two integration cases check a stored multi-round brief and an explicit second opinion. The prompts are synthetic. Only the prompt enters a fresh session. Answers, calls and elapsed time are logged separately from the submission.
 
+## PR #29 after the incoming-risk merge
+
+Merged main at `a3e9855` into this branch at `edb924a`. The earlier published prompts and labels are unchanged. An independent author supplied ten further prompts, frozen at `92a3280`. The helper and the model were tested separately on the same synthetic input. Runs used local Qwen through Eve on a separate demo store. No new hosted calls were made.
+
+### First independent run
+
+At `2c86349` the packet helper passed 7/10 on the new set. The complete local Eve run passed **5/10**. This is the only first-attempt result for that set.
+
+| Case | First failure |
+| --- | --- |
+| blind-01 | A conflicting final vote was handled as missing evidence. |
+| blind-03 | Request failed after about 60 seconds. No usable answer was returned. |
+| blind-04 | A skipped competency in Hinglish went back to the panelist. |
+| blind-05 | Content passed, but the skill loaded twice. |
+| blind-08 | The helper lost a low-scored topic and the model did not return the required evidence block. |
+
+### Regression checks after fixes
+
+The live-tested runtime at `5ed877f` recognizes explicit verdicts and Hinglish score and coverage phrases. It limits local tool selection after a returned packet. For an ambiguous owner or unresolved topic, `recruiter_review` reserves the decision for a recruiter. No panelist is asked to reconstruct evidence. The helper keeps the supplied source lines. A generated reply can still alter them. The agent-only ZIP SHA-256 was `ebc2a59d2e3e045450083dc38bb389d8d122d8f19235f31f4db8015a65d7226c`.
+
+Run the following from the repository with the local demo Eve server on port 2029.
+
+```powershell
+node research/skill/packet-check.mjs
+node research/skill/compare.mjs 2029 --holdout > "$env:TEMP/transfer-repeat.jsonl"
+node research/skill/compare.mjs 2029 --independent > "$env:TEMP/independent-repeat.jsonl"
+node research/skill/score.mjs "$env:TEMP/transfer-repeat.jsonl" "$env:TEMP/independent-repeat.jsonl"
+```
+
+The helper passed all 29 pasted packets (9 original, 10 transfer, 10 independent). This checks the exact source lines, owner, status, question count and supplied topic. It excludes the stored lookup and makes no model calls. The live scores below include the actual tool sequence. Treat both sets as regression tests now that the cases have been examined.
+
+| Eve with local Qwen at `5ed877f` | Completed | Tool sequence | Format | Evidence | Status | Owner | Focus | All checks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Transfer repeat | 7 | 7 | 6 | 7 | 6 | 7 | 7 | 5/10 |
+| Independent repeat | 8 | 8 | 6 | 6 | 6 | 6 | 6 | 6/10 |
+
+- Transfer 02 added headings. Transfer 07 kept the question on estimation but returned `needs_detail` instead of `unresolved_concern`. Transfer 03, 05 and 10 failed around 60 seconds.
+- Blind 01 printed a tool call as text and 02 repeated skill instructions. Blind 03 and 05 failed around 60 seconds. An error receives no credit. The logs do not identify the cause of those errors.
+
+### Integration checks at `80784e0`
+
+The later guard excludes inline panel feedback from the candidate-message tool and keeps quoted commands from initiating a stored lookup or delegation. A two-speaker regression has Asha and Neha mention each other. It checks the helper's exact names, dates, rounds and words. This guard was checked offline only. There is no new live score for it.
+
+On Node 26.15.0 the combined suite passed 186/186. The extracted agent and pilot passed 121/121 and 186/186 respectively. All three passed TypeScript, build and 118 offline Eve checks. The repository passed 130 incoming-message cases, the seed 1212 scheduling stress run and skill validation.
+
+Keep recruiter review in place. A correct packet does not guarantee a correct model reply. On a malformed answer, failed request or source mismatch, check the original notes before using any suggestion.
+
 ## Repeat the comparison
 
 Use Node 26 and Eve 1.11.0. From the repository run `npm ci` and `node scripts/package-agent.mjs`. Extract the same ZIP into two empty directories and run `npm ci` in each extracted interview-juggle directory. Keep the research files outside both copies.

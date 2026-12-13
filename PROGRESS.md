@@ -1,5 +1,13 @@
 # Progress
 
+## 13 December · PR #29 follow-up
+
+- [x] Merge main at `a3e9855` and preserve incoming evidence, approvals and both packages. Isolate inline feedback and bind quoted words to their source.
+- [x] Cover opposing decisions, conditional owners, skipped topics and unresolved earlier concerns. Route uncertain cases to recruiter review.
+- [x] Pass 186 combined tests, 121 agent ZIP tests, 186 pilot ZIP tests, 118 offline Eve checks per tree, type checking and builds. All 29 pasted packets passed the deterministic helper checks.
+- [x] Record the [separate local Qwen runs](research/skill/README.md). First independent set 5/10. After fixes, transfer 5/10 and independent repeat 6/10. The final inline guard was tested offline only.
+- [ ] Keep #28 open pending reliable end-to-end answers. Review incorrect statuses, failed requests and replies that echo instructions before unattended use.
+
 ## 13 December · Panel review verification
 
 - [x] Align the skill, private reviewer, tracker, coach and Eve tools on the feedback review branch. Include the incoming-message integration from #27.
