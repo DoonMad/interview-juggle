@@ -220,3 +220,35 @@ test('multiline quotations cannot supply the sender’s withdrawal or pollute ad
   check('My recruiter wrote:\n“Please do not\nwithdraw”\nI withdraw my application.',
     [['withdrawal','I withdraw my application']], {at:reviewAt});
 });
+
+test('a reference to the last scheduling request does not end candidacy', () => {
+  for (const sentence of ['I withdraw that request.', 'I withdraw my request for a different slot.']) {
+    check('Please reschedule to Friday. ' + sentence, [], {at:reviewAt});
+  }
+  check('Please reschedule to Friday. I withdraw my application.',
+    [['reschedule','reschedule','2026-12-11'], ['withdrawal','withdraw my application']], {at:reviewAt,clarify:true});
+});
+
+test('keeps imperative replies distinct from candidate obligations', () => {
+  for (const sentence of ['Kindly reply by Friday.', 'Reply by Friday.', 'Could you confirm by Monday?']) {
+    check('I have another offer. ' + sentence, [['offer','another offer']], {at:reviewAt,clarify:true});
+  }
+  check('Another firm made me an offer. They need my answer by noon tomorrow.',
+    [['offer','noon tomorrow','2026-12-10']], {at:reviewAt});
+  check('I have an offer due Friday. Actually, Monday at noon.',
+    [['offer','Friday. Actually, Monday at noon','2026-12-14']], {at:reviewAt});
+});
+
+test('keeps alternate dates open and ignores a non-interview schedule change', () => {
+  check('Reschedule to either 13 or 14 December.', [['reschedule','13 or 14']], {clarify:true});
+  check('My project release was postponed to 14 December.', []);
+  check('My competing offer deadline was extended. I have until 15 Dec to decide.',
+    [['offer','until 15 Dec','2026-12-15']]);
+});
+
+test('handles quoted contractions and multiline requests alongside the sender’s own words', () => {
+  check("HR asked ‘I'm checking if you will withdraw\nfrom the process’. My link is broken.",
+    [['broken-link','My link is broken']]);
+  check('Mere dost ne kaha “Meri application\nwithdraw kar lo”. Mera interview kal shift kar do.',
+    [['reschedule','kal shift']], {clarify:true});
+});

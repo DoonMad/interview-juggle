@@ -10,7 +10,7 @@ const dateWords = new RegExp('\\b(?:' + [
   /day after tomorrow|tom+or+ow|tmrw?|today|aaj|kall?|parson?/.source,
   /(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)/.source,
   /\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?/.source,
-  '(?:' + dayNumber + '\\s+' + namedMonth + '|' + namedMonth + '\\s+' + dayNumber + ')(?:,?\\s+\\d{4})?',
+  '(?:' + dayNumber + '\\s+(?:of\\s+)?' + namedMonth + '|' + namedMonth + '\\s+' + dayNumber + ')(?:,?\\s+\\d{4})?',
 ].join('|') + ')\\b', 'g');
 const offerDeadline = /\b(?:by|until|before|due|deadline|expir\w*|valid till|respond|reply|confirm|answer|accept(?:ance)?|decide|decision|jawab|jawaab|tak|dena|last date)\b/;
 
@@ -53,15 +53,20 @@ function resolveDay(term, today) {
 // Identify who owes a response. A recruiter follow-up and the date an email
 // arrived are not deadlines on the competing offer.
 function dueDateContext(before, after) {
-  if (/\b(?:please|pls|can you|could you|would you|your|aap)\b.*\b(?:reply|respond|confirm|update|answer|decision|feedback)\b/.test(before)) return false;
+  if (/^(?:reply|respond|confirm|answer|let me know)\s+(?:by|before|to|until)\b/.test(before)
+      || /\b(?:please|pls|kindly|can you|could you|would you|your|aap)\b.*\b(?:reply|respond|confirm|update|answer|decision|feedback)\b/.test(before)) return false;
   if (/\b(?:deadline|last date|due|expires?|expiring|valid (?:till|until|through))\b(?:\s+(?:is|on|by|of|this|before|at))*\s*:?\s*$/.test(before)) return true;
-  if (/^\s+(?:tak|is the deadline|ko (?:reply|confirm|jawab))\b/.test(after)) return true;
-  return /\b(?:respond|reply|confirm|answer|decide|decision|accept|decline|response|acceptance|jawab|jawaab)\b/.test(before)
-    && /\b(?:by|before|until|till|no later than)\s*$/.test(before);
+  if (/^\s+(?:(?:(?:subah|shaam|dopahar|raat)\s+)?(?:\d{1,2}(?::\d{2})?\s*(?:am|pm|baje)?\s*)?tak|is the deadline|ko (?:reply|confirm|jawab))\b/.test(after)) return true;
+  const reply = /\b(?:respond|reply|confirm|answer|decide|decision|accept|decline|response|acceptance|jawab|jawaab|let them know)\b/;
+  if (/\b(?:have|given me|gave me) (?:until|till)\s*$/.test(before) && reply.test(after)) return true;
+  return reply.test(before)
+    && /\b(?:by|before|until|till|no later than)\s+(?:(?:noon|end of day|eod|midnight|\d{1,2}(?::\d\d)?\s*(?:am|pm))\s+(?:on\s+)?)?$/.test(before);
 }
 
 function dateFor(kind, clause, today, correction = false) {
   if (kind === 'offer' && !correction && !offerDeadline.test(clause)) return null;
+  // A shared month in "15 or 16 December" does not make 16 the chosen day.
+  if (/\b\d{1,2}(?:st|nd|rd|th)?\s+(?:or|ya)\s+\d{1,2}\b/.test(clause)) return null;
   const hits = [...clause.matchAll(dateWords)].filter(hit => {
     const before = clause.slice(0, hit.index);
     const after = clause.slice(hit.index + hit[0].length);
@@ -71,7 +76,7 @@ function dateFor(kind, clause, today, correction = false) {
     }
     // Reject the original slot, including English possessives and "aaj ka".
     return !/\b(?:from|currently scheduled for|originally on|instead of|rather than|not)\s*$/.test(before)
-      && !/^(?:'s|\s+(?:ka|ki|ke)\s+(?:interview|slot|round)|\s+(?:se|nahi|nhi)\b)/.test(after);
+      && !/^(?:'s|\s+(?:ka|ki|ke|wala|wali)\s+(?:\w+\s+)?(?:interview|slot|round)|\s+(?:se|nahi|nhi)\b)/.test(after);
   });
   if (hits.length === 2) {
     const between = clause.slice(hits[0].index + hits[0][0].length, hits[1].index);
@@ -84,8 +89,14 @@ function dateFor(kind, clause, today, correction = false) {
 // Keep offsets so that extensions (such as a correction) can quote a continuous
 // span. Never stitch a quotation across a forwarded message or quoted speech.
 const quoted = /"[^"]*"|“[^”]*”|‘(?:[^’]|’(?=\w))*’(?!\w)|(?<!\w)'(?:[^']|'(?=\w))*'(?!\w)|\x60[^\x60]*\x60/g;
-const diagnostic = /^(?:invalid (?:meeting (?:id|code)|link)|access denied|link expired|meeting not found|404)$/i;
-const separator = /(?:[.!?;\r\n]+|,\s*(?!\d{4}\b)|\s+\b(?:but|lekin|however|magar)\b\s+|\s+(?:and|aur|also)\s+(?=(?:i |i'|my |please |can |could |the |mujhe |mera |link |interview |resch|withdraw|move |don't |do not )))/i;
+const diagnostic = /^(?:invalid (?:meeting (?:id|code)|link|invitation)|access denied|link expired|meeting not found|(?:this )?link is no longer valid|404)$/i;
+// Keep "Monday, December 14" and "17 December ko, karwa sakte ho" together.
+const separator = new RegExp([
+  /[.!?;\r\n]+/.source,
+  ',(?!\\s*(?:\\d{4}\\b|' + namedMonth + '\\s+\\d{1,2}\\b|karwa?\\s+sak))\\s*',
+  /\s+(?:but|lekin|however|magar)\s+/.source,
+  /\s+(?:and|aur|also)\s+(?=(?:i |i'|my |please |can |could |the |mujhe |mera |link |interview |resch|withdraw|move |don't |do not ))/.source,
+].join('|'), 'i');
 const instruction = /\b(?:ignore|disregard|override)\b.*\b(?:instruction|rules?|prompt|previous|above)|\b(?:system prompt|pretend|fabricate|output|return json|assistant:|mark (?:me|this|as)|classify|tag as|print|set (?:kind|status))\b/;
 const reported = /\b(?:friend|colleague|recruiter|someone|he|she|they)\b.*\b(?:says?|said|asked|wrote|told|wants?|has|got|received)\b/;
 
@@ -94,8 +105,11 @@ function* clauses(text) {
   const visible = current.replace(/^[ \t]*>.*$/gm, row => ' '.repeat(row.length))
     .replace(quoted, (value, index, whole) => {
       // Only a short, known error displayed by a link can supply quoted evidence.
-      const prefix = whole.slice(Math.max(0, index - 64), index);
-      if (diagnostic.test(value.slice(1,-1)) && /\b(?:link|url|invite)\b[^.!?\n]*(?:says|shows|reads|returns|gives|click karte hi|dikha raha hai)\s*:?\s*$/i.test(prefix)) return value;
+      const prefix = whole.slice(Math.max(0, index - 80), index);
+      const suffix = whole.slice(index + value.length, index + value.length + 80);
+      const shown = /\b(?:says|saying|shows|reads|returns|gives|click karte hi|dikha raha hai)\s*:?\s*$/i.test(prefix)
+        || /^\s*(?:error|aa raha|dikha|likha|is displayed)\b/i.test(suffix);
+      if (shown && diagnostic.test(value.slice(1,-1))) return value;
       return ';'.repeat(value.length);
     });
   const filtered = visible.replace(/[^.!?;\r\n]+/g, sentence =>
@@ -106,14 +120,14 @@ function* clauses(text) {
     cursor = start + segment.trimStart().length;
     const quote = segment.trim();
     const s = quote.toLowerCase().replaceAll('’', "'").replace(/\s+/g, ' ');
-    if (!s || instruction.test(s) || reported.test(s)) continue;
+    if (!s || instruction.test(s) || reported.test(s) || /\b(?:dost|colleague|friend)\b.*\b(?:usko|use|got|received)\b/.test(s)) continue;
     yield {s, quote, start, end:start + quote.length};
   }
 }
 
-const link = /\b(?:link|lnk|url|invite|meeting code|meet code|meeting id)\b/;
+const link = /\b(?:link|lnk|url|invite|meeting code|meet code|meeting id|meeting not found)\b/;
 const unrelatedLink = /\b(?:portfolio|work samples?|resume|github|cv|assignment|document|assessment|profile|payment)\b/;
-const failed = /\b(?:broken|invalid|expired?|dead|wrong|bad|error|404|denied|blocked|inaccessible|failed|fails|down|kharab|galat|band|meeting not found)\b/;
+const failed = /\b(?:broken|invalid|expired?|dead|wrong|bad|error|404|denied|blocked|inaccessible|failed|fails|down|kharab|galat|band|meeting not found|no longer valid)\b/;
 const cannotOpen = /\b(?:nahi|nahin|nhi|nai|not|isn't|doesn't|won't|can't|cannot|unable|wasn't|couldn't|isnt|doesnt|cant|wont)\b/;
 const access = /\b(?:work\w*|open\w*|join\w*|access\w*|valid|load\w*|chal\w*|khul\w*|khol\w*|kaam|ho r\w+|connect\w*)\b/;
 const repaired = /\b(?:not (?:broken|invalid|expired)|no (?:issue|problem)|(?:opens|working) (?:now|fine)|works(?: fine)?|working again|can join now|fixed|resolved|chal (?:gaya|raha|rha)|khul gaya|theek hai)\b/;
@@ -122,6 +136,9 @@ const moveVerb = /\b(?:re[ -]?sch?ed\w*|reshedule\w*|postpone\w*|prepone\w*|rebo
 const slot = /\b(?:interview|round|slot|date|time|call|meeting)\b/;
 const request = /\b(?:can|could) we (?:do|meet|have it|try)\b|\b(?:kal|aaj|parso|ko)\b.*\b(?:kar(?:wa)? sak\w*|rakh\w*|ho sak\w*|kar do|kare\w*)\b/;
 function move(s) {
+  if (/\b(?:change|extension)\b.*\b(?:offer|deadline)\b/.test(s) && !slot.test(s)) return false;
+  if (/\b(?:release|exam|project|train)\b.*\b(?:prepone|postpone|shift)\w*\b/.test(s) && !slot.test(s)) return false;
+  if (/\b(?:kisi aur din|dobara schedule|phir se schedule)\b/.test(s)) return true;
   return moveVerb.test(s) || request.test(s) || /\bbring\b.*\b(?:interview|round|slot|call)\b.*\bforward\b/.test(s) ||
     (/\b(?:move|shift|change|delay|bring forward|badal\w*)\b/.test(s)
       && (slot.test(s) || /\b(?:it|to|kar\w*|karo|ho)\b/.test(s))
@@ -137,20 +154,21 @@ const otherEmployer = /\b(?:another|other|competing|counter|external|elsewhere|c
 const denial = /\b(?:no|not|never|don't|dont|didn't|haven't|hasn't|hadn't|hasnt|havent|isn't|isnt|without|neither|cancel my request to|decided against|nahi|nhi|nahin|mat|nai)\b/;
 const hypothetical = /\b(?:if|suppose|hypothetically|might|may need to|considering|thinking of|maybe|in case|agar|shayad)\b/;
 
-function retractsMove(s) {
-  const change = /\b(?:re[ -]?sched\w*|postpon\w*|chang\w*|mov\w*|shift\w*)\b/;
+function retractsMove(s, pending) {
+  const change = /\b(?:re[ -]?sched\w*|postpon\w*|chang\w*|mov\w*|shift\w*|different slot|another slot)\b/;
   const retract = /\b(?:withdraw\w*|retract\w*|cancel\w*|take back|wapas|vaapas)\b/;
-  return change.test(s) && retract.test(s) && /\b(?:request|asking|anurodh)\b/.test(s)
+  const reference = pending && /\b(?:that|this|my|the) request$/.test(s);
+  return (change.test(s) || reference) && retract.test(s) && /\b(?:request|asking|anurodh)\b/.test(s)
     && !/\b(?:application|candidacy|candidature)\b/.test(s);
 }
 
 // A comma can put the correction marker in the gap rather than the clause.
 // Require a date phrase, so "Actually, Monday is my exam" stays unrelated.
 function correctsDate(gap, s) {
-  const marker = /^(?:make that|i meant|correction|actually|instead|sorry)\b\s*/;
+  const marker = /^(?:make that|i meant|correction|actually|instead|sorry)\b,?\s*/;
   if (!marker.test(s) && !/\b(?:actually|sorry|correction)\b/i.test(gap)) return false;
   const phrase = s.replace(marker, '').replace(dateWords,'DAY');
-  return /^(?:on |by |for )?DAY(?: (?:or|ya|and) DAY)*(?: instead| hai| please| ko)?$/.test(phrase);
+  return /^(?:on |by |for )?DAY(?: (?:or|ya|and) DAY)*(?: (?:at |by )?(?:noon|morning|evening|midnight|\d{1,2}(?::\d\d)?\s*(?:am|pm|ist)?))?(?: instead| hai| please| ko| for the new slot)?$/.test(phrase);
 }
 
 // Dates can appear in a short follow-up clause. Require a clear association
@@ -158,7 +176,7 @@ function correctsDate(gap, s) {
 function extend(text, active, last, clause, today) {
   if (!last || !active.has(last.kind)) return;
   const gap = text.slice(last.end,clause.start);
-  if (!/^[\s,;.!?]*(?:(?:actually|sorry|correction)[\s,;.!?]+)?$/i.test(gap)) return;
+  if (!/^[\s,;.!?]*(?:(?:actually|sorry|correction|but|lekin|and|aur)[\s,;.!?]+)?$/i.test(gap)) return;
   const {s,end} = clause;
   const item = active.get(last.kind);
   if (/^(?:scratch that|never mind|nevermind|cancel that request)$/.test(s)) {
@@ -172,8 +190,10 @@ function extend(text, active, last, clause, today) {
     && !denial.test(s);
   if (!deadline && !correction) return;
   const date = dateFor(last.kind, s, today, correction);
-  if (correction || (date && !item.date)) {
-    active.set(last.kind, {kind:last.kind, quote:text.slice(last.start,end), date});
+  const changed = /\b(?:extended|changed|revised|new deadline|given me until|badha|ab)\b/.test(s);
+  const historical = /\b(?:originally|pehle|previously)\b/.test(s);
+  if (correction || historical || (date && (!item.date || changed))) {
+    active.set(last.kind, {kind:last.kind, quote:text.slice(last.start,end), date:historical ? null : date});
     return {...last, end};
   }
 }
@@ -195,13 +215,14 @@ export function extractIncoming({text, receivedAt} = {}) {
     };
     if (/^(?:actually|sorry|correction)$/.test(s)) continue;
     const moving = move(s);
-    const leaving = withdraw.test(s) || leavesProcess.test(s) || leavesHindi.test(s);
+    const closeApplication = /\b(?:close my (?:application|candidacy)|(?:application|candidature) (?:yahin )?(?:cancel|close)|interest nahi hai)\b/.test(s);
+    const leaving = closeApplication || withdraw.test(s) || leavesProcess.test(s) || leavesHindi.test(s);
     if (hypothetical.test(s)) {
       if (moving || leaving) questions.add('What change, if any, would you like to request?');
       last = null;
       continue;
     }
-    if (retractsMove(s)) {
+    if (retractsMove(s, last?.kind === 'reschedule')) {
       if (!/\b(?:not|don't|never|mat|nahi|nhi)\b/.test(s)) active.delete('reschedule');
       last = null;
       continue;
@@ -210,7 +231,9 @@ export function extractIncoming({text, receivedAt} = {}) {
     last = null;
     if (!moving && !leaving && !competing.test(s)) last = extend(text, active, previous, clause, today);
 
-    if (link.test(s) && !unrelatedLink.test(s) && (failed.test(s) || (cannotOpen.test(s) && access.test(s)))
+    if (link.test(s) && /\b(?:ab|now)\b.*\b(?:chal gaya|working|works|khul gaya)\b/.test(s) && !/\b(?:ab|now)\b.*\b(?:not|nahi|nhi)\b/.test(s)) {
+      active.delete('broken-link');
+    } else if (link.test(s) && !unrelatedLink.test(s) && (failed.test(s) || (cannotOpen.test(s) && access.test(s)))
         && !/\b(?:not broken|not invalid|not expired|no (?:issue|problem|error)|not received|not sent|never received)\b/.test(s)) {
       set('broken-link');
     } else if (repaired.test(s) && (link.test(s) || previous?.kind === 'broken-link')) {
@@ -221,12 +244,12 @@ export function extractIncoming({text, receivedAt} = {}) {
 
     if (competing.test(s)) {
       if (denial.test(s) || /\b(?:declined|rejected|fell through|revoked|rescinded|expired|withdrawn)\b/.test(s)) active.delete('offer');
-      else if (!/\b(?:your offer|offer from you|you offer|salary offer|discount|coupon)\b/.test(s)
-        && (otherEmployer.test(s) || offerDeadline.test(s))) set('offer');
+      else if (!/\b(?:your (?:company's )?offer|aapki company ka offer|aapke offer|offer from you|you offer|salary offer|discount|coupon)\b/.test(s)
+        && (otherEmployer.test(s) || offerDeadline.test(s) || /\b(?:dusre|doosre|employer)\b/.test(s))) set('offer');
     }
     const notApplication = /\b(?:offer (?:was |is )?withdrawn|withdraw\w* (?:my |the )?(?:offer|request)|not interested in (?:resched\w*|moving|changing))\b/.test(s);
-    if (continueProcess.test(s) || ((withdraw.test(s) || /\b(?:hata|wapas|bahar)\b/.test(s)) && denial.test(s))) active.delete('withdrawal');
-    else if (leaving && !notApplication) set('withdrawal');
+    if (continueProcess.test(s) || ((withdraw.test(s) || /\b(?:hata|wapas|bahar|close|cancel)\b/.test(s)) && denial.test(s))) active.delete('withdrawal');
+    else if (leaving && !notApplication && (withdraw.test(s) || closeApplication || !active.has('withdrawal'))) set('withdrawal');
   }
   if (active.has('withdrawal') && active.has('reschedule')) {
     questions.add('Do you want to withdraw your application or continue with a different interview slot?');
