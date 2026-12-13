@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { selectedCandidate, suppliedId } from '../agent/lib/store.ts';
+import { pastedPanelReview, selectedCandidate, suppliedId } from '../agent/lib/store.ts';
+
+test('reserve incoming tools for candidate messages during structured panel reviews', () => {
+  assert.ok(pastedPanelReview('Compare panel notes\nScreen | Sara | Delivered the forecast.'))
+  assert.ok(!pastedPanelReview('Review candidate message: panel feedback | link | broken'))
+  assert.ok(!pastedPanelReview('Review feedback on my meeting link'))
+})
 
 test('only the requested namesake is eligible, even if both references occur', () => {
   const sameNameIds = ['ks-41', 'ks-84'];

@@ -1,9 +1,5 @@
 # The Interview Juggle
 
-Ask Eve to record a verified message from Meera (candidate meera, interview i-meera) received at 2026-12-09T08:55:00+05:30. Try “My meeting link is broken. I have another offer. I must respond by Friday.” Verify the identity and text before approval. Deny and check no change. Retry and approve, then ask for the morning queue. Check for separate link and HR deadline risks. No outbound action is approved by recording the message.
-
-Ask Eve “Use review_incoming to review this candidate message received at 2026-12-09T17:30:00+05:30. Message begins here. Please reschedule to Friday. Actually, Monday instead.” Check for Monday, 14 December and a continuous evidence quote. The tool is read-only. It also detects link failures, competing offers and possible withdrawals.
-
 Priyanka has 30 interviews across four roles. Which ones need her attention before lunch? This Vercel Eve agent reads a fictional week in Pune, flags six exceptions and prepares polite follow-ups. Each risk has a source, an owner and a next step. The clock starts on Wednesday 9 December 2026 at 09:00 IST.
 
 ## Run locally
@@ -17,7 +13,7 @@ npm run eval:offline
 npm run dev
 ```
 
-The tests need no model account. The offline Eve evaluation uses scripted model calls with real tools, a temporary database and approval prompts. For interactive chat, use `/login` in Eve with a compatible ChatGPT account. Try “What needs my attention today?” The default run needs no environment variables. Optional `RECRUITER_DB` selects a different SQLite file for a fresh rehearsal. `RECRUITER_LOCAL_MODEL` selects a separately hosted local Qwen server when enabled. No weights or credentials are included.
+The tests need no model account. The offline Eve evaluation uses scripted model calls with real tools, a temporary database and approval prompts. For interactive chat, use `/login` in Eve with a compatible ChatGPT account. Try “What needs my attention today?” The default run needs no environment variables. Optional `RECRUITER_DB` selects a different SQLite file for a fresh rehearsal. `RECRUITER_LOCAL_MODEL` selects a separately hosted local Qwen server when enabled. Optional `RECRUITER_MODEL_PORT` sets its port. Use only synthetic records with hosted inference. No weights or credentials are included.
 
 For an empty tracker with the current clock, set `RECRUITER_MODE` to pilot before starting Eve. It uses a separate local database by default. Try “Record a technical screen for Nila Roy, ID nila-12, Data Analyst, with Anil Nair tomorrow at 2 pm IST.” Review the proposed details before approving.
 

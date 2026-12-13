@@ -1,9 +1,9 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { withStore } from "../lib/store";
+import { latestRequest, pastedPanelReview, withStore } from "../lib/store";
 
-export default defineTool({
+const tool = defineTool({
   description: "Only on an explicit recruiter request, record a verified candidate message against an exact round to update risks. Never use for a preview. No reply or schedule change.",
   availableInSubagents: false,
   inputSchema: z.strictObject({
@@ -29,3 +29,5 @@ export default defineTool({
     return withStore(store => store.recordIncoming(input));
   }
 });
+
+export default defineDynamic(async ctx => pastedPanelReview(await latestRequest(ctx)) ? null : tool);
