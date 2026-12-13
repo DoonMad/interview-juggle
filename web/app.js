@@ -221,8 +221,9 @@ function inspector() {
     esc(initials(i.candidate)) + '</span><div><h2>' + esc(i.candidate) + '</h2><small>' + esc(i.candidateId + ' · ' + i.role + ' · ' + i.round) +
     '</small></div>' + (r ? chip(r.severity, r.severity) : '') + '</header>' +
     '<div class="slot"><small>' + esc(slot(i) + ' · ' + i.panelists.join(', ')) + '</small>' +
-    (editable(i) ? '<div class="slot-buttons"><button class="secondary" data-schedule="move">Reschedule</button>' +
-      '<button class="secondary danger" data-schedule="cancel">Cancel interview</button></div>' : '') + '</div>' +
+    '<div class="slot-buttons"><button type="button" class="secondary" data-incoming>Review message</button>' +
+    (editable(i) ? '<button class="secondary" data-schedule="move">Reschedule</button>' +
+      '<button class="secondary danger" data-schedule="cancel">Cancel interview</button>' : '') + '</div></div>' +
     '<div class="tabs" aria-label="Interview views">' +
     (r ? '<button data-tab="signal" aria-pressed="' + (detailTab === 'signal') + '">Signal detail</button>' : '') +
     '<button data-tab="brief" aria-pressed="' + (detailTab === 'brief') + '">Manager brief</button>' +
@@ -537,6 +538,28 @@ assistant.addEventListener('click', async e => {
 async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
+  if (b.hasAttribute('data-incoming')) {
+    const { reviewMessage } = await import('./incoming.js')
+    const { interview } = selection()
+    if (!interview) return
+    reviewMessage(interview, data.now, api, editable(interview) ? requestedDay => {
+      if (selection().interview?.id !== interview.id) return
+      openSchedule('move')
+      scheduleForm.elements.date.value = requestedDay || ''
+      scheduleForm.elements.time.value = ''
+    } : null, async () => {
+      showNotice('Saved as a private note for ' + interview.candidate + ' · ' + interview.round)
+      if (selection().interview?.id !== interview.id || detailTab !== 'brief') return
+      await loadBrief()
+      const notes = workspace.querySelector('.recruiter-notes')
+      if (notes && brief && detailTab === 'brief' && selection().interview?.id === interview.id) {
+        const draft = notes.querySelector('textarea').value
+        notes.outerHTML = privateNotes(interview)
+        workspace.querySelector('.recruiter-notes textarea').value = draft
+      }
+    })
+    return
+  }
   if (b.hasAttribute('data-chat')) {
     const {interview} = selection()
     conversation = {candidateId:interview.candidateId}

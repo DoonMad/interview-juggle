@@ -1,5 +1,7 @@
 # The Interview Juggle
 
+Ask Eve “Use review_incoming to review this candidate message received at 2026-12-09T17:30:00+05:30. Message begins here. Please reschedule to Friday. Actually, Monday instead.” Check for Monday, 14 December and a continuous evidence quote. The tool is read-only. It also detects link failures, competing offers and possible withdrawals.
+
 Priyanka has 30 interviews across four roles. Which ones need her attention before lunch? This Vercel Eve agent reads a fictional week in Pune, flags six exceptions and prepares polite follow-ups. Each risk has a source, an owner and a next step. The clock starts on Wednesday 9 December 2026 at 09:00 IST.
 
 ## Run locally

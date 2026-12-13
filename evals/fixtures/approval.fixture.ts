@@ -7,6 +7,15 @@ export default defineEval({
   async test(t) {
     const store = openStore({ filename: process.env.RECRUITER_DB });
     try {
+      const initial = store.snapshot();
+      const message = await t.send("Review the pasted candidate message");
+      message.calledTool("review_incoming", { count: 1 });
+      message.messageIncludes("Please reschedule to Friday. Actually, Monday instead");
+      message.messageIncludes("2026-12-14");
+      message.messageIncludes("Monday, 14 December 2026");
+      message.messageIncludes("No changes made or messages sent.");
+      message.notEvent("interaction.opened");
+      t.check(store.snapshot(), equals(initial));
       const skill = await t.send("Load the panel review procedure");
       skill.calledSkill("review-panel-feedback", { count: 1 });
       skill.messageIncludes("An unrelated success cannot resolve the earlier concern.");

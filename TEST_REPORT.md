@@ -1,5 +1,11 @@
 # Verification
 
+## Message review · 13 December
+
+At integration, 152 Node tests, 106 offline Eve gates, all 130 synthetic regression messages, typecheck, stress seed 1212 and build passed. Fresh extractions passed 89 agent and 152 pilot tests. Verified in Chrome with a disposable database, including a narrow viewport, ambiguous kal, conflicting withdrawal, literal HTML, private note persistence, draft preservation and a reviewed move to 14 December at 15:45 IST.
+
+Live Qwen initially described Monday as Friday and implied action. After adding a computed weekday and review-only summary, the repeated prompt correctly reported Monday and no changes. A separate Hinglish example preserved the unknown slot and Friday offer deadline. Snapshots stayed unchanged. The model can paraphrase or misattribute evidence. Check the dashboard quotes. The 130 examples are regression coverage, not an unseen accuracy estimate.
+
 ## Local launcher · 13 December
 
 Windows with default Node 25.5.0 used cached Node 26.15.0. Verified duplicate start refusal, interruption while loading, reuse of an existing model, an isolated 30-interview demo, and cold startup of Qwen, Eve and the dashboard with an existing 33-record database. Cold startup took about four minutes under memory pressure. The original two-minute limit was extended to six minutes for Qwen. The shutdown command released all three ports. Live chat returned both a generated answer and a tracker fallback in separate tests. Check speaker and round attribution against the manager brief.
