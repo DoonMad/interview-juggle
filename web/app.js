@@ -1,6 +1,8 @@
 import { alternatives, findWork } from './assistant.js'
 import { renderCoach } from './coach.js'
 import { renderInsights } from './insights.js'
+import { mountVoice } from './voice.js'
+let releaseVoice = () => {}
 
 const workspace = document.querySelector('#workspace')
 const review = document.querySelector('#review')
@@ -48,6 +50,7 @@ async function api(path, body) {
 }
 async function refresh() {
   data = await api('/api/snapshot')
+  document.querySelector('#calendar-refresh').hidden = true
   if (!data.risks.some(r => r.id === selectedRiskId)) {
     selectedRiskId = data.risks.find(r => severity === 'all' || r.severity === severity)?.id
     if (view === 'queue') detailOpen = false
@@ -169,7 +172,10 @@ function noteForm(i) {
     '"><label>Panelist<select name="panelist">' + i.panelists.map(p => '<option>' + esc(p) + '</option>').join('') +
     '</select></label><label>Feedback<textarea name="text" required maxlength="4000" rows="3" aria-describedby="coach-hint"></textarea></label>' +
     '<small id="coach-hint">Draft coach · Add the panelist’s exact words. Suggestions stay local.</small>' +
-    '<div id="coach" aria-live="polite"></div><button class="secondary">Save feedback</button></form></details>'
+    '<div class="voice"><small>Use fictional feedback only. Your browser may send audio to its speech service.</small>' +
+    '<div class="prompts"><select data-language aria-label="Dictation language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option><option value="en-US">English (US)</option></select>' +
+    '<button class="secondary" type="button" data-dictate>Dictate feedback</button></div><small data-voice-status role="status"></small></div>' +
+    '<div id="coach" aria-live="polite"></div><button type="submit" class="primary">Save feedback</button></form></details>'
 }
 let coachTimer
 document.addEventListener('input', e => {
@@ -219,7 +225,8 @@ function inspector() {
       '<button class="secondary danger" data-schedule="cancel">Cancel interview</button></div>' : '') + '</div>' +
     '<div class="tabs" aria-label="Interview views">' +
     (r ? '<button data-tab="signal" aria-pressed="' + (detailTab === 'signal') + '">Signal detail</button>' : '') +
-    '<button data-tab="brief" aria-pressed="' + (detailTab === 'brief') + '">Manager brief</button></div><div class="panel-body">' +
+    '<button data-tab="brief" aria-pressed="' + (detailTab === 'brief') + '">Manager brief</button>' +
+    (data.eveEnabled ? '<button data-chat type="button">Chat with Eve</button>' : '') + '</div><div class="panel-body">' +
     (r && detailTab === 'signal' ? signalBody(r) : briefBody(brief, r, i.id)) + noteForm(i) + privateNotes(i) + '</div></section>'
 }
 function actionLog() {
@@ -232,6 +239,7 @@ function actionLog() {
     }).join('') + '</section>'
 }
 function render() {
+  releaseVoice()
   const pilot = data.mode === 'pilot'
   document.querySelector('.profile .avatar').textContent = pilot ? 'R' : 'P'
   document.querySelector('.profile strong').textContent = pilot ? 'Recruiter' : 'Priyanka'
@@ -257,6 +265,7 @@ function render() {
       (view === 'queue' ? signalList() : interviewList()) + inspector() + '</div>' :
       '<section class="panel empty"><h2>Start your interview roster</h2><p>Choose New interview to schedule a round or log a past interview and record feedback.</p></section>')
   if (view === 'insights') renderInsights(document.querySelector('#insights'), data.interviews)
+  releaseVoice = mountVoice(document.querySelector('#note-form'))
 }
 function focusDetail() {
   const title = workspace.querySelector('.person h2')
@@ -397,6 +406,62 @@ scheduleForm.addEventListener('submit', async e => {
   }
 })
 const assistant = document.querySelector('#assistant')
+const chat = document.querySelector('#chat')
+const chatForm = document.querySelector('#chat-form')
+const log = document.querySelector('#messages')
+const chatStatus = document.querySelector('#chat-status')
+let conversation
+function forget(threadId) {
+  if (threadId) api('/api/chat/end',{threadId}).catch(()=>{}) // server also expires idle sessions
+}
+chat.addEventListener('close', () => {
+  forget(conversation?.threadId)
+  conversation = undefined
+  log.replaceChildren()
+  chatStatus.textContent = ''
+  chatForm.reset()
+})
+function line(speaker,text) {
+  const bubble = document.createElement('p')
+  bubble.className = speaker
+  bubble.textContent = text
+  log.append(bubble)
+  log.scrollTop = log.scrollHeight
+}
+chatForm.addEventListener('submit', async e => {
+  e.preventDefault()
+  const current = conversation
+  const message = chatForm.elements.message.value.trim()
+  if (!message || !current || current.busy) return
+  current.busy = true
+  chat.querySelectorAll('[data-prompt],form button').forEach(b=>b.disabled=true)
+  line('recruiter',message)
+  chatForm.reset()
+  chatStatus.textContent = 'Eve is checking the record…'
+  try {
+    const response = await api('/api/chat',{candidateId:current.candidateId,threadId:current.threadId,message})
+    if (current !== conversation) return forget(response.threadId)
+    current.threadId = response.threadId
+    line('eve',response.source === 'tracker' ? 'Tracker fallback · Recorded notes\n'+response.answer : response.answer.replaceAll('**',''))
+    if (!current.shownSources && response.sources?.length) {
+      line('record','Tracker · verified follow-ups\n' + response.sources.map(s=>s.round + ' · ' + s.owner + '\n' + s.question).join('\n\n'))
+      current.shownSources = true
+    }
+    chatStatus.textContent = response.source === 'tracker' ? 'Eve returned an unusable response. Showing source notes.' : 'Eve · Generated answer. No action taken.'
+  } catch (err) {
+    if (current !== conversation) return
+    forget(current.threadId)
+    current.threadId = undefined
+    line('eve',err.message)
+    chatStatus.textContent = 'The next question will start a new session.'
+  } finally {
+    if (current === conversation) {
+      current.busy = false
+      chat.querySelectorAll('[data-prompt],form button').forEach(b=>b.disabled=false)
+      chatForm.elements.message.focus()
+    }
+  }
+})
 const question = document.querySelector('#question')
 const answers = document.querySelector('#answers')
 let searchVersion = 0
@@ -472,6 +537,19 @@ assistant.addEventListener('click', async e => {
 async function handleClick(e) {
   const b = e.target.closest('button')
   if (!b || busy) return
+  if (b.hasAttribute('data-chat')) {
+    const {interview} = selection()
+    conversation = {candidateId:interview.candidateId}
+    chat.querySelectorAll('[data-prompt],form button').forEach(b=>b.disabled=false)
+    document.querySelector('#chat-title').textContent = interview.candidate + ' · ' + interview.candidateId
+    chat.showModal()
+    return
+  }
+  if (b.hasAttribute('data-end-chat')) return chat.close()
+  if (b.hasAttribute('data-prompt')) {
+    chatForm.elements.message.value = b.dataset.prompt || b.textContent
+    return chatForm.requestSubmit()
+  }
   if (b.hasAttribute('data-assist')) {
     assistant.showModal()
     searchTracker('Who is waiting?')
@@ -587,6 +665,7 @@ document.addEventListener('input', e => {
     briefRequest++
     brief = briefError = eveTurn = undefined
     workspace.querySelector('.split').classList.remove('detail-open')
+    releaseVoice()
     workspace.querySelector('.inspector').outerHTML = inspector()
   }
   document.querySelector('#roster').innerHTML = interviewRows()
@@ -595,10 +674,14 @@ document.addEventListener('submit', async e => {
   const recruiter = e.target.id === 'recruiter-note-form'
   if (!recruiter && e.target.id !== 'note-form') return
   e.preventDefault()
+  if (!recruiter && e.target.elements.text.readOnly) return
   if (busy) return
   busy = true
   const form = e.target
-  const button = form.querySelector('button')
+  const button = form.querySelector('button:not([type=button])')
+  const dictate = form.querySelector('[data-dictate]')
+  const canDictate = dictate && !dictate.disabled
+  if (dictate) dictate.disabled = true
   button.disabled = true
   try {
     const fields = new FormData(form)
@@ -611,6 +694,27 @@ document.addEventListener('submit', async e => {
     showNotice(err.message, true)
     notice.scrollIntoView({ block: 'nearest' })
   }
-  finally { busy = false; button.disabled = false }
+  finally { busy = false; button.disabled = false; if (canDictate) dictate.disabled = false }
 })
+// Never replace a draft in progress when an external calendar changes.
+function revisions(snapshot) {
+  return JSON.stringify(snapshot.interviews.filter(i=>i.calendar).map(i=>[i.id,i.calendar.updatedAt]).sort())
+}
+const calendarRefresh = document.querySelector('#calendar-refresh')
+calendarRefresh.onclick = () => {
+  if (busy) return
+  if ([...workspace.querySelectorAll('textarea')].some(t=>t.value) &&
+      !confirm('Discard unsaved notes and refresh the tracker?')) return
+  refresh().catch(err=>showNotice(err.message,true))
+}
+let checking = false
+setInterval(async () => {
+  if (!data || document.hidden || busy || checking || !calendarRefresh.hidden) return
+  checking = true
+  try {
+    const latest = await api('/api/snapshot')
+    if (revisions(latest) !== revisions(data)) calendarRefresh.hidden = false
+  } catch { showNotice('Could not check the tracker for calendar changes.',true) }
+  finally { checking = false }
+},30000)
 loadWorkspace()

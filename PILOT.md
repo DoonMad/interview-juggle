@@ -22,6 +22,12 @@ Open **http://127.0.0.1:4173**. Look for **Local pilot**. The tracker works with
 
 A candidate ID belongs to one name and role. Use a new ID for a separate application. Each slot lasts one hour and has one panelist. Panelists are matched by normalized name. Offer deadlines are entered per round. Refresh after clock changes or edits made through Eve. Only future manual rounds can be moved or cancelled. Keep the database out of shared archives.
 
+## Review feedback and changes
+
+Use **Dictate feedback** with fictional notes only. Browser speech recognition may send audio to a provider. Correct the transcript before saving. **Chat with Eve** supports follow-up questions in connected mode and cannot approve actions. Review the original notes for accuracy.
+
+Set `RECRUITER_MODE=pilot` in a separate watcher terminal, share the same database path and run `node scripts/watch-calendar.mjs --google INTERVIEW_ID CALENDAR_ID EVENT_ID` with the read-only test calendar token. Use only an authorized pairing. The watcher applies changes to the local tracker. It never writes to Google Calendar.
+
 ## Connect Vercel Eve if needed
 
 The local draft coach runs while typing panel feedback. **Insights** shows panel-level counts with expandable contributing rounds. **Manager brief → Open printable manager brief** creates an internal report with original panel notes. Review before printing and never send it to candidates. Private notes stay out of this view. This pilot has no role-based access controls.
