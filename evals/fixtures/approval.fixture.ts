@@ -50,9 +50,25 @@ export default defineEval({
       t.check(notes()[0]?.text, equals("Diagnosed a rendering bug. Recommendation: hold."));
 
       const briefOnly = { headers: { "x-recruiter-mode": "brief" } };
-      const intake = "Add the systems round";
+      const intake = "Add the systems round for ID trial-17. Competing offer due 12 December.";
       const count = () => store.snapshot().interviews.length;
       const before = count();
+      const beforeGuesses = store.snapshot();
+      for (const prompt of [
+        "Add the systems round for Asha Patil",
+        "Add the systems round for ID trial-170",
+        "Book Nila for a follow-up interview",
+        "Schedule backend sde-2 for Asha with Ravi",
+        "Book Asha, ID missing",
+        "Book Asha, ID will follow",
+        "Book Asha, ID to be confirmed",
+      ]) {
+        const invented = await t.send(prompt);
+        // Schema validation happens before Eve emits an approval or records a call.
+        invented.notCalledTool("create_interview");
+        invented.notEvent("interaction.opened");
+        t.check(store.snapshot(), equals(beforeGuesses)).label(prompt);
+      }
       const blockedCreate = await t.send(intake, briefOnly);
       blockedCreate.calledTool("create_interview", { status: "rejected", count: 1 });
       t.check(count(), equals(before));
@@ -114,6 +130,56 @@ export default defineEval({
       t.check(round().status, equals("cancelled"));
       t.check(store.brief("trial-17").risks.length, equals(0));
       t.check(count(), equals(before + 1));
+      const noOffer = await t.send("Book a screen for ID screen-a. No offer deadline.");
+      noOffer.awaitingInput();
+      await noOffer.session.respondAll("approve");
+      const screen = store.brief("screen-a");
+      t.check(screen.interviews[0].startsAt, equals("2026-12-10T18:45:00.000Z"));
+      t.check("offerDue" in screen.interviews[0], equals(false));
+      t.check(screen.risks.length, equals(0));
+      const known = await t.send("Book Uma Shah's final round");
+      known.awaitingInput();
+      await known.session.respondAll("deny");
+      t.check(store.brief("screen-a").interviews.length, equals(1));
+
+      store.createInterview({ candidateId: "screen-b", candidate: "UMA SHAH", role: "Analyst",
+        round: "Screen", panelist: "Lila Bose", startsAt: "2026-12-11T05:00:00Z" });
+      const ambiguous = await t.send("Book Uma Shah's final round");
+      ambiguous.notCalledTool("create_interview");
+      ambiguous.notEvent("interaction.opened");
+      const first = screen.interviews[0];
+      const target = first.id + " " + first.startsAt + " 0";
+      for (const prompt of ["Move " + target, "Cancel " + target + " screen-b"]) {
+        const guessed = await t.send(prompt);
+        guessed.notCalledTool("change_interview");
+        guessed.notEvent("interaction.opened");
+      }
+      const selected = await t.send("Cancel " + target + " screen-a");
+      selected.awaitingInput();
+      await selected.session.respondAll("deny");
+      t.check(store.brief("screen-a").interviews[0].status, equals("scheduled"));
+      t.check(store.brief("screen-b").interviews[0].status, equals("scheduled"));
+
+      const namesake = { candidate: "Kavya Sen", role: "Data Analyst", round: "Case study" };
+      store.createInterview({ ...namesake, candidateId: "ks-41", panelist: "Yash Naik",
+        startsAt: "2026-12-10T10:15:00+05:30" });
+      store.createInterview({ ...namesake, candidateId: "ks-84", panelist: "Lila Bose",
+        startsAt: "2026-12-10T11:30:00+05:30" });
+      store.createInterview({ ...namesake, candidate: "Arun Ray", candidateId: "ar-12",
+        panelist: "Lila Bose", startsAt: "2026-12-10T15:30:00+05:30" });
+      const beforeCancel = store.snapshot();
+      const unrelated = await t.send("Cancel only ks-84's case study. That one only.");
+      unrelated.notCalledTool("change_interview");
+      unrelated.notEvent("interaction.opened");
+      t.check(store.snapshot(), equals(beforeCancel));
+      const excluded = await t.send("Cancel only ks-84's case study. Do not change ks-41.");
+      excluded.notCalledTool("change_interview");
+      excluded.notEvent("interaction.opened");
+      t.check(store.snapshot(), equals(beforeCancel));
+      const allowed = await t.send("Cancel only ks-84's case study.");
+      allowed.awaitingInput();
+      await allowed.session.respondAll("deny");
+      t.check(store.snapshot(), equals(beforeCancel));
     } finally {
       store.close();
     }
