@@ -21,7 +21,7 @@ export function findWork({ interviews, risks, actions }, question) {
       })]
   }
   if (has('waiting','reply','replies','offers','offer','deadline','deadlines'))
-    return ['Waiting on us · link issues and offer deadlines', cards.filter(c => ['repair-link','offer-deadline'].includes(c.risk.kind))]
+    return ['Waiting on us · candidate messages and offer deadlines', cards.filter(c => ['repair-link','offer-deadline','candidate-message'].includes(c.risk.kind))]
   if (has('feedback','notes','panelists'))
     return ['Panel feedback to clarify', cards.filter(c => c.risk.kind.includes('feedback') || c.risk.kind === 'follow-up')]
   if (has('approvals','approval','drafts','review'))
