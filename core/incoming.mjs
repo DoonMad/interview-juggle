@@ -50,6 +50,16 @@ function resolveDay(term, today) {
   return !second && result < today ? null : result;
 }
 
+// Identify who owes a response. A recruiter follow-up and the date an email
+// arrived are not deadlines on the competing offer.
+function dueDateContext(before, after) {
+  if (/\b(?:please|pls|can you|could you|would you|your|aap)\b.*\b(?:reply|respond|confirm|update|answer|decision|feedback)\b/.test(before)) return false;
+  if (/\b(?:deadline|last date|due|expires?|expiring|valid (?:till|until|through))\b(?:\s+(?:is|on|by|of|this|before|at))*\s*:?\s*$/.test(before)) return true;
+  if (/^\s+(?:tak|is the deadline|ko (?:reply|confirm|jawab))\b/.test(after)) return true;
+  return /\b(?:respond|reply|confirm|answer|decide|decision|accept|decline|response|acceptance|jawab|jawaab)\b/.test(before)
+    && /\b(?:by|before|until|till|no later than)\s*$/.test(before);
+}
+
 function dateFor(kind, clause, today, correction = false) {
   if (kind === 'offer' && !correction && !offerDeadline.test(clause)) return null;
   const hits = [...clause.matchAll(dateWords)].filter(hit => {
@@ -57,7 +67,7 @@ function dateFor(kind, clause, today, correction = false) {
     const after = clause.slice(hit.index + hit[0].length);
     if (kind === 'offer') {
       // An offer received on a date is not necessarily due on that date.
-      return correction || offerDeadline.test(before) || /^\s+(?:tak|is the deadline|ko (?:reply|confirm|jawab))\b/.test(after);
+      return correction || dueDateContext(before, after);
     }
     // Reject the original slot, including English possessives and "aaj ka".
     return !/\b(?:from|currently scheduled for|originally on|instead of|rather than|not)\s*$/.test(before)
@@ -73,7 +83,7 @@ function dateFor(kind, clause, today, correction = false) {
 
 // Keep offsets so that extensions (such as a correction) can quote a continuous
 // span. Never stitch a quotation across a forwarded message or quoted speech.
-const quoted = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|(?<!\w)'[^'\n]*'(?!\w)|\x60[^\x60\n]*\x60/g;
+const quoted = /"[^"]*"|“[^”]*”|‘(?:[^’]|’(?=\w))*’(?!\w)|(?<!\w)'(?:[^']|'(?=\w))*'(?!\w)|\x60[^\x60]*\x60/g;
 const diagnostic = /^(?:invalid (?:meeting (?:id|code)|link)|access denied|link expired|meeting not found|404)$/i;
 const separator = /(?:[.!?;\r\n]+|,\s*(?!\d{4}\b)|\s+\b(?:but|lekin|however|magar)\b\s+|\s+(?:and|aur|also)\s+(?=(?:i |i'|my |please |can |could |the |mujhe |mera |link |interview |resch|withdraw|move |don't |do not )))/i;
 const instruction = /\b(?:ignore|disregard|override)\b.*\b(?:instruction|rules?|prompt|previous|above)|\b(?:system prompt|pretend|fabricate|output|return json|assistant:|mark (?:me|this|as)|classify|tag as|print|set (?:kind|status))\b/;
@@ -127,6 +137,22 @@ const otherEmployer = /\b(?:another|other|competing|counter|external|elsewhere|c
 const denial = /\b(?:no|not|never|don't|dont|didn't|haven't|hasn't|hadn't|hasnt|havent|isn't|isnt|without|neither|cancel my request to|decided against|nahi|nhi|nahin|mat|nai)\b/;
 const hypothetical = /\b(?:if|suppose|hypothetically|might|may need to|considering|thinking of|maybe|in case|agar|shayad)\b/;
 
+function retractsMove(s) {
+  const change = /\b(?:re[ -]?sched\w*|postpon\w*|chang\w*|mov\w*|shift\w*)\b/;
+  const retract = /\b(?:withdraw\w*|retract\w*|cancel\w*|take back|wapas|vaapas)\b/;
+  return change.test(s) && retract.test(s) && /\b(?:request|asking|anurodh)\b/.test(s)
+    && !/\b(?:application|candidacy|candidature)\b/.test(s);
+}
+
+// A comma can put the correction marker in the gap rather than the clause.
+// Require a date phrase, so "Actually, Monday is my exam" stays unrelated.
+function correctsDate(gap, s) {
+  const marker = /^(?:make that|i meant|correction|actually|instead|sorry)\b\s*/;
+  if (!marker.test(s) && !/\b(?:actually|sorry|correction)\b/i.test(gap)) return false;
+  const phrase = s.replace(marker, '').replace(dateWords,'DAY');
+  return /^(?:on |by |for )?DAY(?: (?:or|ya|and) DAY)*(?: instead| hai| please| ko)?$/.test(phrase);
+}
+
 // Dates can appear in a short follow-up clause. Require a clear association
 // and keep the entire source span when extending the evidence.
 function extend(text, active, last, clause, today) {
@@ -140,15 +166,12 @@ function extend(text, active, last, clause, today) {
     return;
   }
   if (!['offer','reschedule'].includes(last.kind)) return;
-  const correction = /^(?:make that|i meant|correction|actually|instead|sorry)\b/.test(s)
-    && !/\b(?:report|assignment|project|team)\b/.test(s)
-    && !(last.kind === 'offer' && slot.test(s));
+  const correction = correctsDate(gap, s);
   const deadline = last.kind === 'offer' && offerDeadline.test(s)
     && !/\b(?:slot|link|round|interview|report|assignment|project|team|meeting|schedule)\b/.test(s)
     && !denial.test(s);
   if (!deadline && !correction) return;
   const date = dateFor(last.kind, s, today, correction);
-  if (correction && !s.match(dateWords)) return;
   if (correction || (date && !item.date)) {
     active.set(last.kind, {kind:last.kind, quote:text.slice(last.start,end), date});
     return {...last, end};
@@ -175,6 +198,11 @@ export function extractIncoming({text, receivedAt} = {}) {
     const leaving = withdraw.test(s) || leavesProcess.test(s) || leavesHindi.test(s);
     if (hypothetical.test(s)) {
       if (moving || leaving) questions.add('What change, if any, would you like to request?');
+      last = null;
+      continue;
+    }
+    if (retractsMove(s)) {
+      if (!/\b(?:not|don't|never|mat|nahi|nhi)\b/.test(s)) active.delete('reschedule');
       last = null;
       continue;
     }

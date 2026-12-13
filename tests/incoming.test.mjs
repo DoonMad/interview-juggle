@@ -170,3 +170,53 @@ test('does not infer a new date from the date of the existing interview', () => 
   check('Please reschedule the interview currently scheduled for 14 Dec.',
     [['reschedule','reschedule']], {clarify:true});
 });
+
+const reviewAt = '2026-12-09T12:00:00Z';
+
+test('retracting a change request never withdraws the application', () => {
+  for (const retraction of [
+    'I withdraw my reschedule request.', 'I retract my request to reschedule.',
+    'Please cancel the request to move my interview.', 'Reschedule ki request wapas le raha hoon.',
+  ]) check('Please reschedule to Friday. ' + retraction, [], {at:reviewAt});
+  check('I withdraw my reschedule request. I withdraw my application.',
+    [['withdrawal','withdraw my application']], {at:reviewAt});
+  check('Please reschedule to Friday. Do not withdraw my reschedule request.',
+    [['reschedule','reschedule to Friday','2026-12-11']], {at:reviewAt});
+});
+
+test('offer receipt and recruiter response dates are not competing deadlines', () => {
+  for (const text of [
+    'Another company sent me an offer by email today.',
+    'I have another offer. Please reply to my email tomorrow.',
+    'I have another offer. Can you respond by Friday?',
+    'I have another offer. Please confirm by Monday.',
+    'I received a job offer today by email.',
+  ]) check(text, [['offer','offer']], {at:reviewAt,clarify:true});
+  check('I have another offer. I must respond by Friday.',
+    [['offer','respond by Friday','2026-12-11']], {at:reviewAt});
+  check('Another company sent me an offer by email today. I must respond by Friday.',
+    [['offer','respond by Friday','2026-12-11']], {at:reviewAt});
+});
+
+test('a comma after a correction marker replaces the date and retains one exact span', () => {
+  for (const [text,kind] of [
+    ['Please reschedule to Friday. Actually, Monday instead.', 'reschedule'],
+    ['I have another offer due Friday. Actually, Monday.', 'offer'],
+    ['I have another offer due Friday. Sorry,  Monday.', 'offer'],
+  ]) check(text, [[kind,text.slice(0,-1),'2026-12-14']], {at:reviewAt});
+  check('Please reschedule to Friday. Actually, Monday or Tuesday.',
+    [['reschedule','Monday or Tuesday']], {at:reviewAt,clarify:true});
+  check('I have another offer. Actually, Monday is my exam.',
+    [['offer','another offer']], {at:reviewAt,clarify:true});
+});
+
+test('multiline quotations cannot supply the sender’s withdrawal or pollute adjacent evidence', () => {
+  check('My recruiter wrote:\n“I withdraw\nmy application”', [], {at:reviewAt});
+  for (const [open,close] of [['“','”'],['"','"'],['‘','’'],["'","'"]]) {
+    const quoted = open + 'I withdraw\r\nmy application' + close;
+    check('My link is broken.\n' + quoted + '\nPlease reschedule to Friday. Actually, Monday.',
+      [['broken-link','My link is broken'],['reschedule','reschedule to Friday. Actually, Monday','2026-12-14']], {at:reviewAt});
+  }
+  check('My recruiter wrote:\n“Please do not\nwithdraw”\nI withdraw my application.',
+    [['withdrawal','I withdraw my application']], {at:reviewAt});
+});
