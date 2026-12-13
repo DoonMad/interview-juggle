@@ -14,7 +14,9 @@ function describeRound(item, panelist, notes) {
   if (!notes.length) gaps.push('No note recorded');
   else if (matches.includes(undefined)) gaps.push('Assessment unavailable');
   else {
-    if (!matches.some(a => a.hasSkillEvidence)) gaps.push('Observation missing');
+    if (matches.at(-1).coverage === 'unassessed') gaps.push('Skill not assessed');
+    else if (matches.at(-1).coverage === 'clarify_conflict') gaps.push('Conflicting assessment');
+    else if (!matches.some(a => a.hasSkillEvidence)) gaps.push('Observation missing');
     const latest = matches.findLast(a => a.hasRecommendation || a.conflictingRecommendation);
     if (latest?.conflictingRecommendation) gaps.push('Conflicting recommendations');
     else if (!latest) gaps.push('Recommendation missing');

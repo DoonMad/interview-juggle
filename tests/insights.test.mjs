@@ -119,3 +119,15 @@ test('the private view attributes counts without displaying feedback, candidate 
   assert.match(root.textContent, /No completed rounds/);
   assert.doesNotMatch(root.textContent, /Mira|r-123/);
 });
+
+test('an assessed topic cannot hide a second uncovered skill in the panel view', t => {
+  const store = openStore();
+  t.after(() => store.close());
+  const record = text => store.feedback({interviewId:'i-rohit', panelist:'Arjun Mehta', text});
+  const gaps = () => panelInsights(store.snapshot().interviews).find(p => p.panelist === 'Arjun Mehta')
+    .rounds.find(r => r.id === 'i-rohit').gaps;
+  record('Explained SQL joins. Concurrency was not assessed.');
+  assert.deepEqual(gaps(), ['Skill not assessed']);
+  record('Update. Demonstrated concurrency.');
+  assert.deepEqual(gaps(), []);
+});

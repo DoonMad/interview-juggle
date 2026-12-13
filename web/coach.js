@@ -2,7 +2,7 @@ import {coach} from '../core/coach.mjs';
 
 const headings = {
   needs_detail: 'Add one specific example',
-  unassessed: 'Coverage needed',
+  unassessed: 'Recruiter to arrange coverage',
   needs_recommendation: 'Clarify the next step',
   usable: 'Observation and next step recorded'
 };

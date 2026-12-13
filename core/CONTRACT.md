@@ -19,6 +19,8 @@ Every interview has `id,candidateId,candidate,role,round,startsAt,panelists,stat
 
 Every risk has `id,interviewId,candidateId,kind,severity,title,reason,evidence,nextStep,owner,clarificationQuestion`. The owner is the intended recipient. The question is a single source-grounded follow-up that can be shown directly to the recruiter. Evidence is an array of `{source,detail}`. Severity is `high` or `medium`. Pass the risk's exact `kind` to propose.
 
+Feedback risks add `reviewStatus` and `reviewPanelist` so the owner of a gap can differ from the speaker. A skipped skill goes to the recruiter, even if the same note includes a separate observation. The latest assessment for that author may include `coverage` (unassessed or clarify_conflict). The single-note coach has no cross-round history. It returns no panelist question for unassessed topics and maps contradictory recommendations to needs_recommendation and contradictory coverage to needs_detail.
+
 Every action has `id,interviewId,kind,title,recipient,draft,status,createdAt,decidedAt`. Status is `pending`, `approved`, `rejected`, or `stale`. The server controls recipients and draft content. A change to underlying interview evidence invalidates pending approval. Repeat approval of an approved action is idempotent. Domain errors carry numeric `status` and string `code`.
 
 The store caps simulated delivery at one per interview, issue and recipient, including on subsequent days. A recruiter can inspect the unresolved evidence after approving a reminder. Sending the reminder does not resolve the underlying issue.
