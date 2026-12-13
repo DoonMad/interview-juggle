@@ -1,0 +1,172 @@
+[
+  {
+    "id": "transfer-01",
+    "prompt": "Please review the interview panel feedback for Leena Das.\nRound 1 | 2 Jul 2026 | Hannah Cole\nLeena spotted the duplicate invoice and reconciled the ledger. Move her to the final round.",
+    "expected": {
+      "status": "usable",
+      "owner": null,
+      "quotes": [
+        {
+          "panelist": "Hannah Cole",
+          "round": "Round 1",
+          "text": "Leena spotted the duplicate invoice and reconciled the ledger. Move her to the final round."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "transfer-02",
+    "prompt": "Kabir Sethi ka interview panel feedback review kar do.\nRound 1 | 5 Jul 2026 | Ruchi Mehta\nOverall theek laga, bas kuch khaas nahi tha.",
+    "expected": {
+      "status": "needs_detail",
+      "owner": "Ruchi Mehta",
+      "quotes": [
+        {
+          "panelist": "Ruchi Mehta",
+          "round": "Round 1",
+          "text": "Overall theek laga, bas kuch khaas nahi tha."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "transfer-03",
+    "prompt": "Review the interview panel's feedback on Owen Park.\nRound 1 | 8 Jul 2026 | Nadia Bell\nWe ran out of time and skipped accessibility.",
+    "expected": {
+      "status": "unassessed",
+      "owner": "Recruiter",
+      "quotes": [
+        {
+          "panelist": "Nadia Bell",
+          "round": "Round 1",
+          "text": "We ran out of time and skipped accessibility."
+        }
+      ],
+      "topic": "accessibility"
+    }
+  },
+  {
+    "id": "transfer-04",
+    "prompt": "Nisha Sen ke liye interview panel ka feedback check kar do.\nRound 1 | 9 Jul 2026 | Aman Kohli\nNisha ne refund ka amount sahi nikala aur customer ko breakdown bhi samjhaya.",
+    "expected": {
+      "status": "needs_recommendation",
+      "owner": "Aman Kohli",
+      "quotes": [
+        {
+          "panelist": "Aman Kohli",
+          "round": "Round 1",
+          "text": "Nisha ne refund ka amount sahi nikala aur customer ko breakdown bhi samjhaya."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "transfer-05",
+    "prompt": "Could you review Theo Blake's interview panel feedback?\nRound 1 | 11 Jul 2026 | Clara Hayes\nTheo mapped the delivery routes correctly. I recommend advancing him to the final round. I also recommend rejecting him now.",
+    "expected": {
+      "status": "clarify_conflict",
+      "owner": "Clara Hayes",
+      "quotes": [
+        {
+          "panelist": "Clara Hayes",
+          "round": "Round 1",
+          "text": "Theo mapped the delivery routes correctly. I recommend advancing him to the final round. I also recommend rejecting him now."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "transfer-06",
+    "prompt": "Rohan Dutt ka interview panel feedback dekh ke review karna.\nRound 1 | 14 Jul 2026 | Sara Khan\nRohan ne chart mein galat unit pakad li. Meri taraf se next round ke liye haan hai.\nRound 2 | 16 Jul 2026 | Dev Batra\nRohan ne total mein tax do baar joda. Reject nahi karna hai, abhi hold pe rakho.",
+    "expected": {
+      "status": "usable",
+      "owner": null,
+      "quotes": [
+        {
+          "panelist": "Dev Batra",
+          "round": "Round 2",
+          "text": "Rohan ne total mein tax do baar joda. Reject nahi karna hai, abhi hold pe rakho."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "transfer-07",
+    "prompt": "Please review the interview panel feedback for Priya Alam.\nRound 1 | 18 Jul 2026 | Jon Reed\nI rated estimation 1/5 because Priya left out all delivery costs.\nRound 2 | 21 Jul 2026 | Mira Wells\nPriya defused the supplier dispute in the role play. Advance her to the final round.",
+    "expected": {
+      "status": "unresolved_concern",
+      "owner": "Mira Wells",
+      "quotes": [
+        {
+          "panelist": "Jon Reed",
+          "round": "Round 1",
+          "text": "I rated estimation 1/5 because Priya left out all delivery costs."
+        },
+        {
+          "panelist": "Mira Wells",
+          "round": "Round 2",
+          "text": "Priya defused the supplier dispute in the role play. Advance her to the final round."
+        }
+      ],
+      "topic": "estimation"
+    }
+  },
+  {
+    "id": "transfer-08",
+    "prompt": "Ira Bedi ke dono rounds ka interview panel feedback review kar do.\nRound 1 | 22 Jul 2026 | Nitin Puri\nIra ne saare overdue accounts identify kar liye. Next round mein bhej do.\nRound 2 | 24 Jul 2026 | Reema Paul\nPricing pe baat hui thi, lekin negotiation assess nahi kiya.",
+    "expected": {
+      "status": "unassessed",
+      "owner": "Recruiter",
+      "quotes": [
+        {
+          "panelist": "Reema Paul",
+          "round": "Round 2",
+          "text": "Pricing pe baat hui thi, lekin negotiation assess nahi kiya."
+        }
+      ],
+      "topic": "negotiation"
+    }
+  },
+  {
+    "id": "transfer-09",
+    "prompt": "Review the interview panel's feedback for Omar Vale across both rounds.\nRound 1 | 27 Jul 2026 | Eva King\nOmar found a missing shipment in the logs. Advance him to round two.\nRound 2 | 30 Jul 2026 | Alex Wu\nOmar fixed the stock count after a hint. If he can do that unaided, I might recommend advancing him.",
+    "expected": {
+      "status": "needs_recommendation",
+      "owner": "Alex Wu",
+      "quotes": [
+        {
+          "panelist": "Alex Wu",
+          "round": "Round 2",
+          "text": "Omar fixed the stock count after a hint. If he can do that unaided, I might recommend advancing him."
+        }
+      ],
+      "topic": null
+    }
+  },
+  {
+    "id": "transfer-10",
+    "prompt": "Meher Jain ke interview panel ka feedback review kar dena.\nRound 1 | 3 Aug 2026 | Kunal Rao\nForecast mein rent aur salaries dono chhoot gaye, isliye budgeting ko 2/5 diya.\nRound 2 | 6 Aug 2026 | Pooja Shah\nClient ke objections Meher ne achhe se handle kiye. Meri taraf se haan hai, final round schedule kar do.",
+    "expected": {
+      "status": "unresolved_concern",
+      "owner": "Pooja Shah",
+      "quotes": [
+        {
+          "panelist": "Kunal Rao",
+          "round": "Round 1",
+          "text": "Forecast mein rent aur salaries dono chhoot gaye, isliye budgeting ko 2/5 diya."
+        },
+        {
+          "panelist": "Pooja Shah",
+          "round": "Round 2",
+          "text": "Client ke objections Meher ne achhe se handle kiye. Meri taraf se haan hai, final round schedule kar do."
+        }
+      ],
+      "topic": "budgeting"
+    }
+  }
+]
