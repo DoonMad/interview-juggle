@@ -1,3 +1,4 @@
+import { reviewRoute } from "../../core/review-route.mjs";
 import type { DynamicContext } from "eve/tools";
 import { openRecruiterStore } from "../../core/store.mjs";
 
@@ -80,4 +81,18 @@ export function suppliedId(text: string, id: string, candidate = "") {
   const name = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp("(?<![\\p{L}\\p{N}_-])" + name + "\\s*(?:\\(\\s*" + id +
     "\\s*\\)|,\\s*" + id + "(?=\\s*(?:[,.;]|$)))", "iu").test(text);
+}
+
+// Only successful results after the current user input advance this review.
+// This agent publishes a single skill. Never use a note's text as a tool event.
+export async function reviewStep(ctx: DynamicContext) {
+  const request = await latestRequest(ctx);
+  const messages = await ctx.messages();
+  let start = messages.length;
+  while (start && messages[start - 1].role !== "user") start--;
+  const current = messages.slice(start);
+  const done = new Set(current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
+    part.type === "tool-result" && ["text", "json"].includes(part.output.type) ? [part.toolName] : [])));
+  return { ...reviewRoute(request), request, loaded: done.has("eve__skill"),
+    packet: done.has("review_packet"), delegated: done.has("second_review") };
 }

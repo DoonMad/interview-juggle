@@ -1,15 +1,16 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { withStore } from "../lib/store";
+import { reviewRoute } from "../../core/review-route.mjs";
+import { latestRequest, withStore } from "../lib/store";
 
-export default defineTool({
-  description: "Record a recruiter's supplied verbatim feedback from an assigned panelist.",
+const tool = defineTool({
+  description: "Only on explicit save. Verify assignment in candidate_brief, seek approval and save the exact supplied note. Never save a review or private recruiter note.",
   availableInSubagents: false,
-  inputSchema: z.object({
-    interviewId: z.string().min(1).max(100),
-    panelist: z.string().min(1).max(100),
-    text: z.string().min(1).max(4000),
+  inputSchema: z.strictObject({
+    interviewId: z.string().min(1).max(100).describe("Exact interviews[].id for the intended started round."),
+    panelist: z.string().min(1).max(100).describe("Exact assigned author in that round. Ask if unclear."),
+    text: z.string().min(1).max(4000).describe("Verbatim supplied feedback including negatives and conditions."),
   }),
   approval: {
     request: always(),
@@ -19,3 +20,5 @@ export default defineTool({
     return withStore(store => store.feedback(input));
   },
 });
+
+export default defineDynamic(async ctx => reviewRoute(await latestRequest(ctx)).pasted ? null : tool);

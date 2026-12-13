@@ -1,12 +1,15 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { withStore } from "../lib/store";
+import { reviewRoute } from "../../core/review-route.mjs";
+import { latestRequest, withStore } from "../lib/store";
 
-export default defineTool({
-  description: "Prepare a reviewable draft for one current risk. Use the interview ID and kind returned by morning_queue or candidate_brief.",
+const tool = defineTool({
+  description: "Only on request for a stored draft. Show the returned action ID, recipient, status and text. No delivery. Never use for pasted notes or to suggest wording.",
   availableInSubagents: false,
-  inputSchema: z.object({ interviewId: z.string().min(1).max(100), kind: z.string().min(1).max(100) }),
+  inputSchema: z.strictObject({ interviewId: z.string().min(1).max(100).describe("Copy risk.interviewId, never candidateId."), kind: z.string().min(1).max(100).describe("Copy risk.kind from the same current risk.") }),
   execute(input) {
     return withStore(store => store.propose(input));
   },
 });
+
+export default defineDynamic(async ctx => reviewRoute(await latestRequest(ctx)).pasted ? null : tool);

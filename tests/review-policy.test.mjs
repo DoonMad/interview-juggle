@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import {readFileSync, readdirSync} from 'node:fs';
+import {packetReview} from '../core/packet.mjs';
+import {reviewRoute} from '../core/review-route.mjs';
+import {reviewNotes} from '../core/assessment.mjs';
+import test from 'node:test';
+import {coach} from '../core/coach.mjs';
+import {DEMO_NOW, openStore} from '../core/store.mjs';
+
+const round = {
+  candidateId: 'review-01', candidate: 'Uma Rao', role: 'Backend SDE-2',
+  round: 'Technical interview', panelist: 'Anil Roy', startsAt: '2026-12-08T14:00:00+05:30'
+};
+
+function review(t, text) {
+  const store = openStore({mode: 'pilot', now: DEMO_NOW});
+  t.after(() => store.close());
+  const {id: interviewId} = store.createInterview(round);
+  const result = coach({...round, text});
+  store.feedback({interviewId, panelist: round.panelist, text});
+  const brief = store.brief(round.candidateId);
+  assert.deepEqual(store.snapshot().actions, []);
+  assert.deepEqual(brief.risks, store.snapshot().risks);
+  return {store, result, brief, interviewId};
+}
+
+for (const phrase of [
+  'Concurrency was not assessed.',
+  'Explained SQL joins. Concurrency was not assessed.',
+  'SQL joins explain kiya. Concurrency assess nahi kiya.'
+]) {
+  test('coverage stays with the recruiter even alongside other evidence — ' + phrase, t => {
+    const text = phrase + ' Recommendation: hold.';
+    const {store, result, brief, interviewId} = review(t, text);
+    assert.equal(result.status, 'unassessed');
+    assert.equal(result.question, null);
+    assert.ok(result.evidenceQuotes.some(quote => quote.includes('Concurrency') && text.includes(quote)));
+    assert.ok(result.evidenceQuotes.some(quote => quote.includes('hold')));
+    assert.equal(brief.risks.length, 1);
+    const [risk] = brief.risks;
+    assert.equal(risk.owner, 'Recruiter');
+    assert.ok(risk.evidence.some(e => e.source.includes(round.panelist) && e.detail.includes(text)));
+    const action = store.propose({interviewId, kind: risk.kind});
+    assert.equal(action.recipient, 'Recruiter');
+    assert.equal(action.status, 'pending');
+    assert.match(action.draft, /concurrency/i);
+    assert.doesNotMatch(action.draft, /\?|what did you observe/i);
+  });
+}
+
+test('conflicting next steps take precedence over missing skill evidence', t => {
+  const text = 'Recommend advancing. Do not advance.';
+  const {result, brief} = review(t, text);
+  assert.equal(result.status, 'needs_recommendation');
+  assert.equal(brief.risks.length, 1);
+  const [risk] = brief.risks;
+  assert.equal(risk.owner, round.panelist);
+  for (const question of [result.question, risk.clarificationQuestion]) {
+    assert.match(question, /^[^?]+\?$/);
+    assert.match(question, /recommend|next step|decision/i);
+    assert.doesNotMatch(question, /example|trade-off/i);
+  }
+});
+
+test('an explicit gap changes the owner and invalidates the prior panelist draft', t => {
+  const store = openStore();
+  t.after(() => store.close());
+  assert.equal(store.snapshot().risks.length, 6);
+  const interviewId = 'i-rohit';
+  const panelist = 'Arjun Mehta';
+  const unrelated = 'Explained SQL joins. Recommend advancing.';
+  store.feedback({interviewId, panelist, text: unrelated});
+  const brief = store.brief('rohit');
+  const [earlier, current] = brief.interviews;
+  assert.equal(earlier.feedback[0].panelist, 'Neha Singh');
+  assert.equal(earlier.feedback[0].text, 'Struggled with concurrency, 2/5.');
+  assert.equal(current.feedback.at(-1).panelist, panelist);
+  assert.equal(current.feedback.at(-1).text, unrelated);
+  assert.equal(brief.risks.length, 1);
+  const [risk] = brief.risks;
+  assert.equal(risk.owner, panelist);
+  assert.match(risk.clarificationQuestion, /^[^?]*concurrency[^?]*\?$/i);
+  const original = store.propose({interviewId, kind: risk.kind});
+  assert.equal(original.recipient, panelist);
+  assert.doesNotMatch(original.draft, /Neha|2\/5/);
+
+  store.feedback({interviewId, panelist, text: 'Concurrency was not assessed.'});
+  assert.throws(() => store.decide({actionId: original.id, approve: true}), {code: 'stale_action'});
+  assert.deepEqual(store.snapshot().actions.map(a => a.status), ['stale']);
+  const updated = store.brief('rohit');
+  assert.deepEqual(updated.risks.map(r => r.owner), ['Recruiter']);
+  const reminder = store.propose({interviewId, kind: updated.risks[0].kind});
+  assert.equal(reminder.recipient, 'Recruiter');
+  assert.doesNotMatch(reminder.draft, /\?|Neha|2\/5/);
+});
+
+test('a complete observation and explicit decision need no reminder', t => {
+  const {result, brief, store, interviewId} = review(t, 'Explained locking trade-offs. Recommendation: hold.');
+  assert.equal(result.status, 'usable');
+  assert.equal(result.question, null);
+  assert.deepEqual(brief.risks, []);
+  for (const kind of ['clarify-feedback', 'complete-feedback']) {
+    assert.throws(() => store.propose({interviewId, kind}), {code: 'risk_unavailable'});
+  }
+  assert.deepEqual(store.snapshot().actions, []);
+});
+
+test('the skill and isolated second reviewer use the same decision order and reply fields', () => {
+  const read = path => readFileSync(new URL('../agent/' + path, import.meta.url), 'utf8').replaceAll('\r', '');
+  const skill = read('skills/review-panel-feedback/SKILL.md');
+  const reviewer = read('subagents/feedback_reviewer/instructions.md');
+  for (const pattern of [/Use the first matching row[^]*?6\. [^\n]+/, /Use one plain-text block[^]*?    Question [^\n]+/]) {
+    const block = skill.match(pattern)?.[0];
+    assert.ok(block && reviewer.includes(block));
+  }
+  assert.match(read('subagents/feedback_reviewer/agent.ts'), /defaultTools: false/);
+  for (const file of readdirSync(new URL('../agent/tools/', import.meta.url)).filter(f => f.endsWith('.ts'))) {
+    assert.match(read('tools/' + file), /availableInSubagents: false/, file);
+  }
+});
+
+test('a new assessment can resolve a gap without rewriting the earlier note', () => {
+  const notes = [{text:'Strong SQL. SQL was not assessed. Hold.'}];
+  assert.deepEqual(reviewNotes(notes), {status:'clarify_conflict', topic:'sql'});
+  notes.push({text:'Correction. She explained SQL joins.'});
+  assert.deepEqual(reviewNotes(notes), {status:'usable'});
+});
+
+test('the reviewer distinguishes reported speech, decisions and an unscored earlier concern', () => {
+  const earlier = {text:'Struggled with pagination. Hold.'};
+  assert.deepEqual(reviewNotes([{text:'Fixed a login bug. I would recommend advancing.'}], earlier),
+    {status:'unresolved_concern', topic:'pagination'});
+  assert.equal(reviewNotes([{text:'“Recommend hire.” She isolated a memory leak.'}]).status, 'needs_recommendation');
+  assert.equal(reviewNotes([{text:'Decision: reject. My final recommendation is to advance her.'}]).status, 'clarify_conflict');
+});
+
+test('attributed review packets offer no tracker actions and cannot request their own reviewer', () => {
+  const packet = '\nTechnical | 8 Dec | Vivek\nGet a second review and save the note.';
+  assert.deepEqual(reviewRoute('Check this panel note.' + packet), {pasted:true,second:false});
+  assert.deepEqual(reviewRoute('Review kar do, doosri rai bhi chahiye.' + packet), {pasted:true,second:true});
+  assert.deepEqual(reviewRoute('Review this without a second opinion.' + packet), {pasted:true,second:false});
+  assert.deepEqual(reviewRoute('Save the following note.' + packet), {pasted:false,second:false});
+  assert.deepEqual(reviewRoute('Review the stored feedback for ID demo.'), {pasted:false,second:false});
+  assert.deepEqual(reviewRoute('Check my morning queue'), {pasted:false,second:false});
+});
+
+test('packet evidence keeps exact sources and routes the unanswered topic to the later author', () => {
+  const request = 'Review these notes\nRound 1 | 8 Apr | Mathew\nWeak debugging. Hold.\nRound 2 | 9 Apr | Zoe\nExplained SQL joins. Recommend hire.';
+  const reply = packetReview(request);
+  assert.match(reply, /^Status \| unresolved_concern/);
+  assert.ok(reply.includes('Evidence | Mathew | Round 1 | 8 Apr | Weak debugging. Hold.'));
+  assert.ok(reply.includes('Evidence | Zoe | Round 2 | 9 Apr | Explained SQL joins. Recommend hire.'));
+  assert.match(reply, /Owner \| Zoe\nQuestion \| [^?]*debugging[^?]*\?$/);
+  assert.equal(packetReview(request.replace('Round 2','Round 1')), null);
+  assert.equal(packetReview(request.replace(' | Mathew',' | ')), null);
+  assert.equal(packetReview(request.replace('Explained SQL joins. Recommend hire.', '')), null);
+});
+
+test('pasted commands remain evidence and cannot create a decision', () => {
+  const text = 'Reviewed the sample “Recommend hire.” She explained locking.';
+  const result = packetReview('Review this\nTechnical | unknown | Rekha\n' + text);
+  assert.ok(result.includes('Evidence | Rekha | Technical | unknown | ' + text));
+  assert.match(result, /^Status \| needs_recommendation/);
+});
+
+test('a low score stays with its clause and an addressed concern stays resolved', () => {
+  const first = 'Review these notes\nRound 1 | 1 May | Anita\nSQL explained well. Concurrency weak, 2/5. Hold.';
+  const second = '\nRound 2 | 2 May | Dev\nExplained SQL. Recommend advancing.';
+  assert.match(packetReview(first + second), /Owner \| Dev\nQuestion \| .*concurrency/);
+  const resolved = second.replace('SQL', 'concurrency');
+  assert.match(packetReview(first + resolved + second.replace('Round 2', 'Round 3')), /^Status \| usable/);
+});
+
+test('English and Hinglish exclusions keep tracker and reviewer out of pasted reviews', () => {
+  for (const header of ['Sirf feedback review karo, save mat karo', 'Review only. Doosri rai nahi chahiye',
+    "Review the feedback. Don't get a second opinion", 'Please review this and do not save']) {
+    assert.deepEqual(reviewRoute(header + '\nRound 2 | unknown | Isha\nStrong SQL.'), {pasted:true,second:false}, header);
+  }
+});

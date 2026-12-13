@@ -22,7 +22,7 @@ For an empty tracker with the current clock, set `RECRUITER_MODE` to pilot befor
 ## Why these Eve features
 
 - [Instructions](agent/instructions.md) set privacy and approval rules. [Seven tools](agent/tools) look up the roster and briefs, create or change interviews, prepare a draft, record its simulated delivery or append a panel note. SQLite tracks evidence changes and prevents duplicate deliveries.
-- The [feedback skill](agent/skills/review-panel-feedback/SKILL.md) separates what someone observed from what they recommended. The feedback reviewer can check a disagreement without deciding whom to hire. Keyword flags are hints and can miss unfamiliar wording.
+- The [feedback skill](agent/skills/review-panel-feedback/SKILL.md) separates what someone observed from what they recommended. For a private review, ask for a comparison and paste each source as a header like `Round 1 | 8 Dec 2026 | Panelist name` followed by the exact note on the next line. Put the request on its own first line. To check an existing record, ask for a review by candidate ID instead. Ask explicitly for a second review to involve the read-only reviewer. Check Status, Evidence, Gap, Owner and Question against the original notes before acting. Keyword flags are hints and can miss unfamiliar wording.
 - The Eve channel asks before recording an interview, schedule change, note or delivery. The weekday 09:00 IST schedule prepares drafts only. Development schedules are triggered manually. No external messages are sent or external calendar slots changed.
 
 ## Example conversations
