@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
 import {packetReview, storedEvidence} from '../core/packet.mjs';
-import {reviewRoute, storedReview} from '../core/review-route.mjs';
+import {reviewRoute, storedReview, localReviewRequest} from '../core/review-route.mjs';
 import {reviewNotes} from '../core/assessment.mjs';
 import test from 'node:test';
 import {coach} from '../core/coach.mjs';
@@ -186,4 +186,17 @@ test('stored reviews preserve original quotes and use the note day in IST', () =
   assert.deepEqual(storedEvidence([{round:'Screen', feedback:[
     {panelist:'Maya', at:'2026-12-07T21:15:00Z', text:'He said “no”. SQL not assessed.'}
   ]}]), ['Evidence | Maya | Screen | 8 Dec 2026 | He said “no”. SQL not assessed.']);
+});
+
+test('the local provider can force one evidence read but no speculative lookup, write or retry', () => {
+  const body = (name, candidateId = {}) => ({messages:[{role:'user', content:'review'}],
+    tools:[{type:'function', function:{name, parameters:{properties:{candidateId}}}}]});
+  const bound = body('candidate_brief', {const:'c21'});
+  assert.equal(localReviewRequest(bound).tool_choice.function.name, 'candidate_brief');
+  assert.equal(localReviewRequest(body('review_packet')).tool_choice.function.name, 'review_packet');
+  for (const other of [body('candidate_brief'), body('candidate_brief', {enum:['c1','c2']}),
+    body('record_panel_note'), body('prepare_follow_up'), body('dispatch_follow_up'),
+    {...bound, tool_choice:'none'}]) assert.equal(localReviewRequest(other), other);
+  bound.messages.push({role:'assistant', tool_calls:[{function:{name:'candidate_brief'}}]});
+  assert.equal(localReviewRequest(bound), bound);
 });

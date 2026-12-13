@@ -22,3 +22,22 @@ export function storedReview(request) {
     /\b(?:panel notes?|feedback)\b/i.test(request) && /\bcandidate id\b/i.test(request) &&
     !/\b(?:save|prepare|record|dispatch|cancel|reschedule|trackerQuestion|openQuestions|review_incoming)\b/i.test(request);
 }
+
+// llama.cpp can skip a required read and generate plausible evidence.
+// Constrain only tools explicitly offered by Eve for this review step.
+// Never force a write, choose an ID here, or retry a failed tool.
+export function localReviewRequest(body) {
+  if (!Array.isArray(body.tools) || !Array.isArray(body.messages) ||
+      (body.tool_choice && body.tool_choice !== 'auto')) return body;
+  const functions = body.tools.map(tool => tool.function);
+  const packet = functions.find(fn => fn?.name === 'review_packet');
+  const brief = functions.find(fn => fn?.name === 'candidate_brief');
+  const id = brief?.parameters?.properties?.candidateId;
+  const read = packet ?? (typeof id?.const === 'string' || id?.enum?.length === 1 ? brief : null);
+  if (!read) return body;
+  for (const message of body.messages.toReversed()) {
+    if (message.role === 'user') break;
+    if (message.role === 'assistant' && message.tool_calls?.some(call => call.function?.name === read.name)) return body;
+  }
+  return {...body, tool_choice:{type:'function', function:{name:read.name}}};
+}
