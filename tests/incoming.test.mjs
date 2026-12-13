@@ -150,3 +150,23 @@ test('flags conflicting actions for human review', () => {
   check('Please reschedule to Friday. I want to withdraw my application.',
     [['reschedule','Friday','2026-12-11'], ['withdrawal','withdraw']], {clarify:true});
 });
+
+test('rechecks the scope of an offer or link before flagging it', () => {
+  check("The firm hasn't made me an offer yet.", []);
+  check('My portfolio link is broken. The interview link works fine.', []);
+  check("The meeting invite shows 'link expired'.", [['broken-link','link expired']]);
+  check('Another company made me an offer. Reply deadline is 17 Dec. Sorry 18 Dec.',
+    [['offer','Sorry 18 Dec','2026-12-18']]);
+});
+
+test('recognizes indirect withdrawal and earlier slot requests', () => {
+  check('Please take me out of consideration.', [['withdrawal','out of consideration']]);
+  check('Mera naam process se hata dijiye.', [['withdrawal','hata dijiye']]);
+  check('Can you bring my interview forward to Friday?', [['reschedule','bring','2026-12-11']]);
+});
+
+test('does not infer a new date from the date of the existing interview', () => {
+  check('Aaj ka interview postpone kar sakte ho?', [['reschedule','postpone']], {clarify:true});
+  check('Please reschedule the interview currently scheduled for 14 Dec.',
+    [['reschedule','reschedule']], {clarify:true});
+});
