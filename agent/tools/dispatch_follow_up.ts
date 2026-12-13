@@ -1,12 +1,13 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { withStore } from "../lib/store";
+import { blockTrackerActions } from "../../core/review-route.mjs";
+import { latestRequest, withStore } from "../lib/store";
 
-export default defineTool({
-  description: "Ask the recruiter to approve a stored draft and record one local simulated delivery.",
+const tool = defineTool({
+  description: "Only for explicit delivery of a reviewed pending draft. Seek approval once and record a local simulation. No external send. Stop on denial.",
   availableInSubagents: false,
-  inputSchema: z.object({ actionId: z.string().min(1).max(100) }),
+  inputSchema: z.strictObject({ actionId: z.string().min(1).max(100).describe("Exact pending action ID from the reviewed draft. Never use an interview ID.") }),
   approval: {
     request: always(),
     prompt: ({ input }) => withStore(store => {
@@ -19,3 +20,5 @@ export default defineTool({
     return withStore(store => store.decide({ actionId, approve: true }));
   },
 });
+
+export default defineDynamic(async ctx => blockTrackerActions(await latestRequest(ctx)) ? null : tool);

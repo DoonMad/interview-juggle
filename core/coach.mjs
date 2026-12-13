@@ -1,9 +1,7 @@
-import {assessNote} from './assessment.mjs';
+import {assessNote, reviewNotes} from './assessment.mjs';
 
 // The coach reviews one draft. Cross-round comparison belongs to the manager brief.
-const coverage = /\b(?:(?:not|never|didn['’]t|couldn['’]t|no time to|unable to)\s+(?:be\s+)?(?:assess|test|check|cover|ask|discuss|evaluat|observ)\w*|unassessed|untested|out of scope|outside (?:the )?scope|(?:assess|test|check|cover|discuss)\s+(?:nahi|nahin|nhi)\s+(?:kiya|hua|kar paye))\b/i;
 const decisionWords = /\b(?:recommend\w*|advanc\w*|go ahead|move forward|hire|hold|decline|reject|proceed|[1-5]\s*\/\s*5)\b/i;
-const topics = /\b(?:concurrency|locking|SQL|joins?|statistics|stats|rendering|testing|accessibility|coaching|leadership|prioriti[sz]ation|debugging|architecture|race condition)\b/i;
 
 function example(role, round) {
   if (/\bHR\b/i.test(round)) return 'what specific example did the candidate give of handling a workplace situation?';
@@ -19,41 +17,24 @@ export function coach({text = '', role = '', round = '', panelist = ''} = {}) {
   const owner = typeof panelist === 'string' ? panelist.trim() : '';
   const prefix = owner && !/[?\r\n]/.test(owner) ? owner + ', ' : '';
   const quotes = new Set();
-  const observedTopics = new Set();
-  const uncoveredTopics = new Set();
-  let gap = '';
-  const assessment = assessNote({text:raw, panelist:owner});
+  const {status, topic} = reviewNotes([{text:raw, panelist:owner}]);
   for (const part of raw.match(/[^.!?;\r\n]+[.!?;]*/g) ?? []) {
     const sentence = part.trim();
     const check = assessNote({text:sentence, panelist:owner});
-    const uncovered = coverage.test(sentence);
-    if (uncovered) gap ||= sentence;
+    const uncovered = reviewNotes([{text:sentence}]).status === 'unassessed';
     if (check.hasSkillEvidence || check.hasRecommendation || uncovered || decisionWords.test(sentence)) {
       quotes.add(sentence);
-    }
-    for (const clause of sentence.split(/,|\bbut\b/i)) {
-      const topic = clause.match(topics)?.[0].toLowerCase();
-      if (!topic) continue;
-      if (coverage.test(clause)) uncoveredTopics.add(topic);
-      else if (check.hasSkillEvidence && assessNote({text:clause}).hasSkillEvidence) observedTopics.add(topic);
     }
   }
   const evidenceQuotes = [...quotes];
   const ask = (status, question) => ({status, question:prefix + question, evidenceQuotes});
-  for (const topic of uncoveredTopics) {
-    if (observedTopics.has(topic)) return ask('needs_detail', 'could you clarify whether ' + topic + ' was assessed in this round?');
-  }
-  if (!assessment.hasSkillEvidence) {
-    if (gap) {
-      const topic = gap.match(topics)?.[0] ?? 'the unassessed skill';
-      return ask('unassessed', 'where should the team arrange coverage for ' + topic + '?');
-    }
-    return ask('needs_detail', example(role, round));
-  }
-  if (assessment.conflictingRecommendation) {
+  if (status === 'clarify_conflict') {
+    if (topic) return ask('needs_detail', 'could you clarify whether ' + topic + ' was assessed in this round?');
     return ask('needs_recommendation', 'which of the conflicting next steps reflects your recommendation for this round?');
   }
-  if (!assessment.hasRecommendation) {
+  if (status === 'recruiter_review' || status === 'unassessed') return {status, question:null, evidenceQuotes};
+  if (status === 'needs_detail') return ask(status, example(role, round));
+  if (status === 'needs_recommendation') {
     return ask('needs_recommendation', 'what next step, if any, do you recommend based on that observation?');
   }
   return {status:'usable', question:null, evidenceQuotes};

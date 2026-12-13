@@ -1,3 +1,4 @@
+import { reviewRoute, storedReview, panelFeedback, inlineReview } from "../../core/review-route.mjs";
 import type { DynamicContext } from "eve/tools";
 import { openRecruiterStore } from "../../core/store.mjs";
 
@@ -27,20 +28,12 @@ export function bookingReceipt<T extends { startsAt: string, candidate: string, 
 
 // Never use tool results, assistant replies or a previous booking as permission
 // to pick a new reference or disambiguate two people with the same name.
-export function pastedPanelReview(text: string) {
-  const intent = text.split("|", 1)[0];
-  if (/\b(?:candidate message|review_incoming|record_incoming)\b/i.test(intent)) return false;
-  return /\b(?:panel|feedback|interviewer|panelist)\b/i.test(intent) &&
-    /\b(?:review|compare|analyse|analyze|assess|summarize|summarise)\b/i.test(intent) &&
-    text.split("\n").some(line => line.split("|").filter(field => field.trim()).length >= 3);
-}
-
-export async function latestRequest(ctx: DynamicContext) {
+export async function latestRequest(ctx: Pick<DynamicContext, "messages">) {
   const messages = await ctx.messages();
   const requests = messages.flatMap(message => {
     if (message.role !== "user") return [];
     if (typeof message.content === "string") return [message.content];
-    return message.content.flatMap(part => part.type === "text" ? [part.text] : []);
+    return [message.content.flatMap(part => part.type === "text" ? [part.text] : []).join("\n")];
   });
   return requests.at(-1) ?? "";
 }
@@ -88,4 +81,24 @@ export function suppliedId(text: string, id: string, candidate = "") {
   const name = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp("(?<![\\p{L}\\p{N}_-])" + name + "\\s*(?:\\(\\s*" + id +
     "\\s*\\)|,\\s*" + id + "(?=\\s*(?:[,.;]|$)))", "iu").test(text);
+}
+
+// Only successful results after the current user input advance this review.
+// This agent publishes a single skill. Never use a note's text as a tool event.
+export async function reviewStep(ctx: Pick<DynamicContext, "messages">) {
+  const request = await latestRequest(ctx);
+  const messages = await ctx.messages();
+  let start = messages.length;
+  while (start && messages[start - 1].role !== "user") start--;
+  const current = messages.slice(start);
+  const candidate = current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
+    part.type === "tool-result" && part.toolName === "candidate_brief" && part.output.type === "json" ? [part.output.value] : [])).at(-1);
+  const failed = current.some(m => m.role === "tool" && m.content.some(part =>
+    part.type === "tool-result" && ["eve__skill","review_packet","candidate_brief"].includes(part.toolName) &&
+    !["text","json"].includes(part.output.type)));
+  const done = new Set(current.flatMap(m => m.role !== "tool" ? [] : m.content.flatMap(part =>
+    part.type === "tool-result" && ["text", "json"].includes(part.output.type) ? [part.toolName] : [])));
+  return { ...reviewRoute(request), failed, candidate, stored: storedReview(request), panel: panelFeedback(request),
+    inline: inlineReview(request), request, loaded: done.has("eve__skill"),
+    brief: done.has("candidate_brief"), packet: done.has("review_packet"), delegated: done.has("second_review") };
 }

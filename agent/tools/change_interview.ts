@@ -1,9 +1,13 @@
+import { blockTrackerActions } from "../../core/review-route.mjs";
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
 import { bookingReceipt, displayStart, latestRequest, selectedCandidate, withStore } from "../lib/store";
 
-export default defineDynamic(async ctx => changeTool(await latestRequest(ctx)));
+export default defineDynamic(async ctx => {
+  const request = await latestRequest(ctx);
+  return blockTrackerActions(request) ? null : changeTool(request);
+});
 
 function changeTool(request: string) {
   return defineTool({
@@ -12,11 +16,11 @@ function changeTool(request: string) {
     inputSchema: z.strictObject({
       interviewId: z.string().min(1).max(100).describe("Copy interviews[].id from candidate_brief. Never invent an ID or use candidateId."),
       expectedStart: z.iso.datetime({ offset: true }).describe("OLD time before the change. Copy the existing round's startsAt unchanged."),
-      expectedRevision: z.number().int().nonnegative().optional().describe("Copy the existing round's scheduleRevision, including zero. Never guess or increment it."),
+      expectedRevision: z.number().int().nonnegative().describe("Copy the existing round's scheduleRevision, including zero. Never guess or increment it."),
       startsAt: z.iso.datetime({ offset: true }).optional().describe("REQUIRED for a move: NEW local time. Keep IST clock digits unchanged and append +05:30. Omit for cancellation."),
       status: z.literal("cancelled").optional().describe("REQUIRED for cancellation only. Omit for a move."),
     }).refine(input => Boolean(input.startsAt) !== Boolean(input.status),
-      "Move requires interviewId, expectedStart (OLD time) and startsAt (NEW time). Cancel requires interviewId, expectedStart (OLD time) and status='cancelled'.")
+      "Move requires interviewId, expectedStart (OLD time), expectedRevision and startsAt (NEW time). Cancel requires interviewId, expectedStart (OLD time), expectedRevision and status='cancelled'.")
       .refine(input => {
         const match = withStore(store => store.bookingIdentity({ interviewId: input.interviewId }));
         return !!match && selectedCandidate(request, match);
@@ -27,7 +31,7 @@ function changeTool(request: string) {
         const { now, interviews } = store.snapshot();
         const item = interviews.find((row: { id: string }) => row.id === input.interviewId);
         if (!item || item.startsAt !== new Date(input.expectedStart).toISOString() ||
-            (input.expectedRevision !== undefined && input.expectedRevision !== item.scheduleRevision)) {
+            input.expectedRevision !== item.scheduleRevision) {
           throw new Error("No matching current booking. Call candidate_brief to check the interview ID, startsAt and scheduleRevision. Confirm the current booking with the recruiter.");
         }
         if (item.source !== "manual" || item.calendar || item.status !== "scheduled" || item.startsAt <= now) {

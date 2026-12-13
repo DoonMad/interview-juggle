@@ -13,6 +13,11 @@ const mistakenReferences = new Map([
 // This module replaces the provider only inside the isolated offline verification app.
 export const modelSettings = {
   model: mockModel(({ lastUserMessage, toolResults }) => {
+    if (lastUserMessage?.startsWith("Get Rohit's candidate brief") && toolResults.length < 2) {
+      return { toolCalls: [toolResults.length === 0
+        ? { name: "eve__skill", input: { name: "review-panel-feedback" } }
+        : { name: "candidate_brief", input: { candidateId: "rohit" } }] };
+    }
     if (toolResults.length) return JSON.stringify(toolResults.at(-1)?.output);
     if (lastUserMessage === "Record verified link problem") {
       return {toolCalls:[{name:"record_incoming",input:{
@@ -100,3 +105,5 @@ export const modelSettings = {
     return { toolCalls: [{ name: "candidate_brief", input: { candidateId: "rohit" } }] };
   }),
 };
+
+export const reviewerSettings = modelSettings;

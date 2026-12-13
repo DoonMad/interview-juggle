@@ -1,8 +1,9 @@
 import { defineAgent } from "eve";
-import { modelSettings } from "../../lib/model";
+import { reviewerSettings } from "../../lib/model";
 
 export default defineAgent({
-  description: "Review attributed panel observations and identify one precise clarification question.",
-  ...modelSettings,
+  tool: false,
+  description: "Only for an explicit second review of supplied panel notes. Include role, rounds, dates, panelists, exact notes and any stored question. No lookup or writes.",
+  ...reviewerSettings,
   defaultTools: false,
 });

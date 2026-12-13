@@ -3,7 +3,7 @@ import {mkdirSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {DEMO_NOW, TIMEZONE, localDate, seedInterviews} from './fixtures.mjs';
-import {assessNote, evaluate, makeBrief, publicRisk} from './assessment.mjs';
+import {assessNote, reviewNotes, evaluate, makeBrief, publicRisk} from './assessment.mjs';
 import {extractIncoming} from './incoming.mjs';
 
 export {DEMO_NOW};
@@ -50,7 +50,16 @@ function publicInterview({signals, ...interview}, at) {
   if (interview.source === 'manual' && interview.status === 'scheduled' && Date.parse(at) >= Date.parse(interview.startsAt) + hour) {
     interview.status = interview.feedback.length ? 'completed' : 'elapsed';
   }
-  return {...interview, feedbackAssessment: interview.feedback.map(assessNote)};
+  const feedbackAssessment = interview.feedback.map(assessNote);
+  for (const panelist of interview.panelists) {
+    const notes = feedbackAssessment.filter(a => a.panelist === panelist);
+    if (!notes.length) continue;
+    const {status, topic} = reviewNotes(notes);
+    if (status === 'unassessed' || (status === 'clarify_conflict' && topic)) {
+      notes.at(-1).coverage = status;
+    }
+  }
+  return {...interview, feedbackAssessment};
 }
 function unpackAction(row) {
   if (!row) throw failure(404, 'action_not_found', 'Action not found.');

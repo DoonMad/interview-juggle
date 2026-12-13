@@ -1,7 +1,8 @@
 import { defineDynamic, defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
 import { z } from "zod";
-import { latestRequest, pastedPanelReview, withStore } from "../lib/store";
+import { incomingMode } from "../../core/review-route.mjs";
+import { latestRequest, withStore } from "../lib/store";
 
 const tool = defineTool({
   description: "Only on an explicit recruiter request, record a verified candidate message against an exact round to update risks. Never use for a preview. No reply or schedule change.",
@@ -30,4 +31,4 @@ const tool = defineTool({
   }
 });
 
-export default defineDynamic(async ctx => pastedPanelReview(await latestRequest(ctx)) ? null : tool);
+export default defineDynamic(async ctx => incomingMode(await latestRequest(ctx)) === "record" ? tool : null);

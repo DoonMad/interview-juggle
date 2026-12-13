@@ -1,5 +1,13 @@
 # Verification
 
+## Final structured review checks · 13 December
+
+Node 26 passed 191 combined tests, 118 scripted Eve gates, typecheck, build, 130 incoming-message fixtures and scheduling stress seed 1212. On an isolated demo dashboard, creation, duplicate replay, move, stale edit rejection and cancellation passed through the HTTP API.
+
+With the local inference server **off**, the running Eve agent passed the independent and transfer suites (10/10 each) and returned eight exact standard pasted replies. The additional `node research/skill/verify-reviews.mjs PORT` cases passed 10 reviews and two privacy/ambiguity checks. A separate hosted demo passed the standard 10/10 including stored evidence and a live second opinion. The 29 deterministic packet fixtures overlap these suites. Do not add the counts or attribute these results to Qwen. The original Qwen generation attempt hit a GPU device error.
+
+Structured reviews run a read-only sequence through Eve and render the checked source data directly. Free-form answers and independent second opinions still require inference. Recognition of unseen wording is incomplete. Treat every question as a private suggestion. These checks used the source tree. Recheck the final extracted submission independently.
+
 ## Model choice and panel evidence · 13 December
 
 Node 26 passed 158 tests, typecheck, build, stress seed 1212, 111 scripted Eve gates and 130 exact incoming-message fixtures. Extracted agent and pilot ZIPs passed 93 and 158 tests respectively. The dashboard falls back to tracker evidence on unsupported double-quoted text or /5 ratings. This check cannot verify general paraphrases or direct Eve responses.

@@ -109,10 +109,10 @@ test('reported, hypothetical and future work cannot clear an earlier concern', (
     latest.feedback[0].text = text;
     assert.equal(assess(text).hasSkillEvidence, observed, phrase);
     const risks = evaluate(latest, history, DEMO_NOW);
-    assert.deepEqual(risks.map(r => [r.kind,r.recipient]), [['clarify-feedback','Arjun Mehta']], phrase);
+    assert.deepEqual(risks.map(r => [r.kind,r.recipient]), [['clarify-feedback',observed ? 'Recruiter' : 'Arjun Mehta']], phrase);
     assert.match(risks[0].clarificationQuestion, /concurrency/i);
     assert.ok(risks[0].evidence.some(e => e.detail.includes(text)));
-    if (observed) assert.match(risks[0].clarificationQuestion, /need to assess concurrency/i);
+    if (observed) assert.match(risks[0].clarificationQuestion, /who can assess concurrency/i);
   }
   for (const phrase of ['Explained SQL joins and concurrency.', 'Neha wrote “Weak SQL.” She demonstrated concurrency.']) {
     latest.feedback[0].text = phrase + ' Recommend advancing.';

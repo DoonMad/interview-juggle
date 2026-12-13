@@ -1,10 +1,12 @@
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { withStore } from "../lib/store";
+import { blockTrackerActions } from "../../core/review-route.mjs";
+import { latestRequest, withStore } from "../lib/store";
 
-export default defineTool({
+const tool = defineTool({
   description: "Read the tracker mode, clock, roster with candidate and interview IDs, panelists, current risks and action status.",
-  inputSchema: z.object({}),
+  availableInSubagents: false,
+  inputSchema: z.strictObject({}),
   execute() {
     return withStore(store => {
       const { mode, now, timezone, interviews, risks, actions } = store.snapshot();
@@ -19,3 +21,5 @@ export default defineTool({
     });
   },
 });
+
+export default defineDynamic(async ctx => blockTrackerActions(await latestRequest(ctx)) ? null : tool);

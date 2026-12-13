@@ -1,5 +1,25 @@
 # Progress
 
+## 13 December · Verified review flow
+
+The shared review work through #29 now feeds a deterministic Eve response for structured notes and explicit stored feedback reviews. Tested final answers, source fidelity, owner selection, malformed input and approval regressions. See TEST_REPORT.md. Keep #28 open for unconstrained free-form language. Final submission packaging belongs to the team.
+
+## 13 December · PR #29 follow-up
+
+- [x] Merge main through #31 at `919aa62` and preserve incoming evidence, approvals and both packages. Isolate inline feedback and bind quoted words to their source.
+- [x] Cover opposing decisions, conditional owners, skipped topics and unresolved earlier concerns. Route uncertain cases to recruiter review.
+- [x] Pass 188 combined tests, 122 agent ZIP tests, 188 pilot ZIP tests, 118 offline Eve checks per tree, type checking and builds. All 29 pasted packets passed the deterministic helper checks.
+- [x] Record the [separate local Qwen runs](research/skill/README.md). First independent set 5/10. After fixes, transfer 5/10 and independent repeat 6/10. The final inline guard was tested offline only.
+- [ ] Keep #28 open pending reliable end-to-end answers. Review incorrect statuses, failed requests and replies that echo instructions before unattended use.
+
+## 13 December · Panel review verification
+
+- [x] Align the skill, private reviewer, tracker, coach and Eve tools on the feedback review branch. Include the incoming-message integration from #27.
+- [x] Verify 169 repository tests, 105 packaged tests, 113 offline Eve checks, TypeScript and build. See [live runs and limits](research/skill/README.md).
+- [x] Compare both profiles on the same ten regression prompts. Qwen passed 8/10. Hosted ChatGPT passed eight completed prompts and had two usage-limit failures.
+- [x] Freeze ten more prompts and isolate the skill text on Qwen. Original 0/10, revised 1/10, full Eve 2/10.
+- [ ] Resolve the fresh failures before relying on unattended feedback review. Repeat on new prompts and complete the hosted comparison. Issue #28 remains open.
+
 13 December — Approved evidence now drives the shared risk queue. Preview and private notes stay separate. The feedback skill comparison is assigned in #28.
 
 ## 13 December · Message review

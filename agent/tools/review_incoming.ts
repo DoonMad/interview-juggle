@@ -1,6 +1,6 @@
 import { defineDynamic, defineTool } from "eve/tools";
-import { latestRequest, pastedPanelReview } from "../lib/store";
 import { z } from "zod";
+import { reviewStep } from "../lib/store";
 import { extractIncoming } from "../../core/incoming.mjs";
 
 const tool = defineTool({
@@ -26,4 +26,7 @@ const tool = defineTool({
   },
 });
 
-export default defineDynamic(async ctx => pastedPanelReview(await latestRequest(ctx)) ? null : tool);
+export default defineDynamic(async ctx => {
+  const step = await reviewStep(ctx);
+  return step.pasted || step.stored || step.panel ? null : tool;
+});
