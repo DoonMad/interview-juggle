@@ -1,5 +1,15 @@
 # Verification
 
+## Voice, chat and monitoring
+
+Chrome exposed the speech API. With a simulated recognition event, Save was disabled while listening and the transcript triggered the coach. A simulated permission denial preserved the typed draft. Real microphone quality remains untested. A local Qwen conversation about Rohit preserved context but showed a round attribution error, inconsistent Hinglish and an unusable tool-shaped response. The UI gives the source question alongside the generated answer and the server has a tested fallback for malformed replies. A file watcher process consumed a synthetic move and a cancellation. Live Google credentials and real delivery were not exercised.
+
+## 13 December · Integrated feedback workflow
+
+The extracted dashboard bundle passed 109 Node tests including the scheduling fixtures and feedback benchmark. The extracted agent bundle passed 52 bundled tests. The workspace passed TypeScript, build, stress seed 1212 and 55 scripted Eve gates. The stale-change test deliberately returned a 409. These results do not certify live model accuracy.
+
+Chrome showed all four draft states, a two-way conflict with both quotes, six demo panelist cards and the contributing rounds. Insights had no horizontal overflow at 320, 390, 768, 960 and 1440 pixels. Rohit's internal report rendered on one A4 page. Longer histories can span pages. HTTP tests check private note exclusion and escaped markup. The conflicting-note regression failed before the fix and passed after it.
+
 ## Recruiter assistant
 
 On an isolated demo dashboard in Chrome, verified the waiting list, live Ask Eve for Rohit, routing to evidence, pending-draft empty state and three feedback rows. At 320px the dialog fit without horizontal scrolling. Moved a synthetic interview to Monday 10:00 IST and confirmed cancellation in its brief. Resolved Ananya's risk via a separate HTTP request and verified the stale search result could no longer open it. Node tests cover namesakes, waiting scope, resolved drafts, private-note exclusion, weekends, partial overlaps and cancelled slots.

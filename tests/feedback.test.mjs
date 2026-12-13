@@ -6,6 +6,24 @@ import {DEMO_NOW, openStore} from '../core/store.mjs';
 
 const assess = text => assessNote({panelist: 'Farhan Qureshi', text});
 
+test('a conflicting panel note stays open until that panelist clarifies it', t => {
+  const store = openStore();
+  t.after(() => store.close());
+  const add = text => store.feedback({interviewId:'i-ananya',panelist:'Karan Malhotra',text});
+  const note = 'Explained SQL joins. Recommend advancing. Do not advance.';
+  add(note);
+  const risk = store.brief('ananya').risks[0];
+  assert.equal(risk.owner,'Karan Malhotra');
+  assert.match(risk.title,/conflict/i);
+  assert.ok(risk.evidence.some(e => e.detail.includes(note)));
+  const action = store.propose({interviewId:risk.interviewId, kind:risk.kind});
+  add('Explained SQL indexes.');
+  assert.match(store.brief('ananya').risks[0].title,/conflict/i);
+  add('Recommend holding.');
+  assert.deepEqual(store.brief('ananya').risks,[]);
+  assert.equal(store.snapshot().actions.find(a => a.id === action.id).status,'stale');
+});
+
 test('conditions, withheld recommendations and questions keep the next step open', t => {
   const store = openStore();
   t.after(() => store.close());

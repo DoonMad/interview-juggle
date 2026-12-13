@@ -1,5 +1,13 @@
 # Apoorva's handover
 
+## 13 December · Voice, chat and event monitoring
+
+Use the pilot ZIP for the dashboard. Rehearse Dictate feedback with fictional speech on the presentation laptop. Chat with Eve is read-only and may misattribute language or rounds. Show the tracker question alongside generated answers. A one-event watcher is available separately. Candidate delivery stays simulated. Abdul owns scheduling validation #21 and incoming-message extraction #22. The written brief makes connections optional. No specific scoring rule for live delivery was found.
+
+## 13 December · Coach, insights and review
+
+Abdul's #18 and #19 merged. Show the new coach under Record panel feedback, compare the attributed rounds in Rohit's printable manager brief, then expand an Insights card. A conflicting recommendation within one note remains an open question until clarified. The coach uses local text rules. The timing metric includes interview duration. The full dashboard is in the pilot ZIP. The agent ZIP is separate. Abdul has been asked to address the live scheduling preview errors in a separate PR.
+
 ## Overnight checkpoint · 12 December
 
 Abdul's reliability PR #13 is merged. Try Assistant → Who is waiting? → Imran → Inspect evidence. For a live question use Ask Eve next to a result. Search runs locally and the dashboard cannot execute model-proposed writes. Reschedule a future manual round to preview later weekday options. Availability comes from this roster only. Use fictional data. See issues #14 and #15 for Abdul's coach and insights work and #16 for integration.

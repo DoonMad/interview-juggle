@@ -164,7 +164,10 @@ test('local workspace serves its UI, source evidence, draft decisions and refres
   const { get, post } = await setup(t)
   const index = await get('/')
   assert.match(await index.text(), /The Interview Juggle/)
-  for (const path of ['/app.js', '/assistant.js', '/styles.css']) assert.equal((await get(path)).status, 200)
+  for (const path of ['/app.js','/assistant.js','/coach.js','/insights.js','/core/coach.mjs','/core/assessment.mjs','/core/fixtures.mjs','/styles.css'])
+    assert.equal((await get(path)).status, 200)
+  for (const path of ['/core/store.mjs','/web/server.mjs','/.local/recruiter.sqlite'])
+    assert.equal((await get(path)).status, 404)
   const queue = await (await get('/api/snapshot')).json()
   assert.equal(queue.interviews.length, 30)
   assert.equal(queue.risks.length, 6)
@@ -326,4 +329,27 @@ test('logistics questions keep the owner, evidence boundary and recorded dates',
       assert.deepEqual(await ask(answer),{answer,owner:risk.owner,source:'eve'})
     }
   }
+})
+test('internal print view keeps attribution and excludes private notes, logistics and unrelated records', async t => {
+  const {get,post} = await setup(t)
+  const interviewId = 'i-rohit'
+  assert.equal((await post('/api/recruiter-note',{interviewId,text:'Private reminder 992'})).status,200)
+  assert.equal((await post('/api/feedback',{interviewId,panelist:'Arjun Mehta',text:'<script>unsafe()</script>'})).status,200)
+  const response = await get('/manager/rohit')
+  assert.equal(response.status,200)
+  const html = await response.text()
+  for (const fragment of ['Neha Singh','Arjun Mehta','concurrency','&lt;script&gt;unsafe()','good guy']) assert.ok(html.includes(fragment))
+  assert.doesNotMatch(html,/Private reminder|Imran Shaikh|<script>unsafe/)
+  assert.equal((await get('/manager/unknown-999')).status,404)
+  assert.equal((await get('/print.js')).status,200)
+  assert.doesNotMatch(await (await get('/manager/imran')).text(), /link not working|kal kar sakte/i)
+})
+test('chat requires the local origin, bounded prompts and a connected runtime', async t => {
+  const {post,get} = await setup(t)
+  const body = {candidateId:'rohit',message:'What needs clarification?'}
+  assert.equal((await get('/voice.js')).status,200)
+  assert.equal((await post('/api/chat',body,{origin:'https://other.example'})).status,403)
+  assert.equal((await post('/api/chat',{...body,message:'x'.repeat(201)})).status,400)
+  assert.equal((await post('/api/chat',{...body,approve:true})).status,400)
+  assert.equal((await post('/api/chat',body)).status,503)
 })

@@ -15,7 +15,9 @@ function describeRound(item, panelist, notes) {
   else if (matches.includes(undefined)) gaps.push('Assessment unavailable');
   else {
     if (!matches.some(a => a.hasSkillEvidence)) gaps.push('Observation missing');
-    if (!matches.some(a => a.hasRecommendation)) gaps.push('Recommendation missing');
+    const latest = matches.findLast(a => a.hasRecommendation || a.conflictingRecommendation);
+    if (latest?.conflictingRecommendation) gaps.push('Conflicting recommendations');
+    else if (!latest) gaps.push('Recommendation missing');
   }
   const scores = new Set(matches.map(a => a?.rating).filter(r => Number.isInteger(r) && r >= 1 && r <= 5));
   const start = instant(item.startsAt);
