@@ -14,24 +14,15 @@ function example(role, round) {
   return 'what is one specific thing you saw or heard the candidate do on a role-related task?';
 }
 
-// Only compare statements the tracker has identified as explicit recommendations.
-// Never infer a recommendation from a rating or a skill description.
-function direction(statement) {
-  if (/\b(?:no hire|(?:do not|don['’]t) (?:advance|go ahead|move forward|proceed|hire)|declin\w*|reject\w*|recommend(?:ation)?\s*[:–-]?\s*no)\b/i.test(statement)) return 'decline';
-  if (/\bhold(?:ing)?\b/i.test(statement)) return 'hold';
-  return 'advance';
-}
-
 export function coach({text = '', role = '', round = '', panelist = ''} = {}) {
   const raw = typeof text === 'string' ? text : '';
   const owner = typeof panelist === 'string' ? panelist.trim() : '';
   const prefix = owner && !/[?\r\n]/.test(owner) ? owner + ', ' : '';
   const quotes = new Set();
-  const decisions = new Set();
   const observedTopics = new Set();
   const uncoveredTopics = new Set();
   let gap = '';
-  const observed = assessNote({text:raw, panelist:owner}).hasSkillEvidence;
+  const assessment = assessNote({text:raw, panelist:owner});
   for (const part of raw.match(/[^.!?;\r\n]+[.!?;]*/g) ?? []) {
     const sentence = part.trim();
     const check = assessNote({text:sentence, panelist:owner});
@@ -46,28 +37,23 @@ export function coach({text = '', role = '', round = '', panelist = ''} = {}) {
       if (coverage.test(clause)) uncoveredTopics.add(topic);
       else if (check.hasSkillEvidence && assessNote({text:clause}).hasSkillEvidence) observedTopics.add(topic);
     }
-    if (!check.hasRecommendation) continue;
-    // A change of mind can occur within one sentence. Keep both sides for review.
-    for (const statement of sentence.split(/,|\b(?:but|and|however)\b/i)) {
-      if (assessNote({text:statement}).hasRecommendation) decisions.add(direction(statement));
-    }
   }
   const evidenceQuotes = [...quotes];
   const ask = (status, question) => ({status, question:prefix + question, evidenceQuotes});
   for (const topic of uncoveredTopics) {
     if (observedTopics.has(topic)) return ask('needs_detail', 'could you clarify whether ' + topic + ' was assessed in this round?');
   }
-  if (!observed) {
+  if (!assessment.hasSkillEvidence) {
     if (gap) {
       const topic = gap.match(topics)?.[0] ?? 'the unassessed skill';
       return ask('unassessed', 'where should the team arrange coverage for ' + topic + '?');
     }
     return ask('needs_detail', example(role, round));
   }
-  if (decisions.size > 1) {
+  if (assessment.conflictingRecommendation) {
     return ask('needs_recommendation', 'which of the conflicting next steps reflects your recommendation for this round?');
   }
-  if (!decisions.size) {
+  if (!assessment.hasRecommendation) {
     return ask('needs_recommendation', 'what next step, if any, do you recommend based on that observation?');
   }
   return {status:'usable', question:null, evidenceQuotes};

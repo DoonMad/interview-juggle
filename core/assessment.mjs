@@ -60,8 +60,20 @@ function observedClauses(text) {
 export function assessNote(note) {
   const score = rating(note.text);
   const observed = observedClauses(note.text).length > 0;
+  const choices = new Set();
+  for (const sentence of note.text.match(/[^.;!?\n]+\??/g) ?? []) {
+    // Keep negation, conditions and reported speech attached before splitting a sentence.
+    const choice = recommendation(sentence);
+    if (!choice) continue;
+    choices.add(choice);
+    for (const clause of sentence.split(/,|\b(?:but|and|however)\b/i)) {
+      const direction = recommendation(clause);
+      if (direction) choices.add(direction);
+    }
+  }
   return {panelist: note.panelist, text: note.text, rating: score ? Number(score) : null,
-    hasRecommendation: recommendation(note.text) !== null, hasSkillEvidence: observed};
+    ...(choices.size > 1 && {conflictingRecommendation:true}),
+    hasRecommendation: choices.size === 1, hasSkillEvidence: observed};
 }
 
 export function evaluate(interview, history, now) {
@@ -157,6 +169,7 @@ export function evaluate(interview, history, now) {
     if (!notes.length) continue;
     const assessments = notes.map(assessNote);
     const hasEvidence = assessments.some(a => a.hasSkillEvidence);
+    const latestDecision = assessments.findLast(a => a.hasRecommendation || a.conflictingRecommendation);
     const previous = notes.some(goAhead) ? priorConcern(history.filter(item => item.startsAt < startsAt)) : null;
     const previousSkill = previous?.text.match(skill)?.[0]?.toLowerCase();
     const priorConcernOpen = previous && (!previousSkill || !notes.some(n =>
@@ -178,7 +191,13 @@ export function evaluate(interview, history, now) {
         [...(previous ? [noteEvidence(previous)] : []), ...notes.map(noteEvidence)],
         gap ? 'Document which skill still needs assessment.' : 'Ask for a specific example from the round.',
         panelist, question, 'Hi ' + question + ' Thanks, Priyanka');
-    } else if (!assessments.some(n => n.hasRecommendation)) {
+    } else if (latestDecision?.conflictingRecommendation) {
+      const question = panelist + ', which next step reflects your recommendation for ' + candidate + ' in this round, and why?';
+      risk('complete-feedback','high','Recommendations conflict within one note',
+        'The panelist recorded different next steps. Confirm their intended recommendation before deciding.',
+        notes.map(noteEvidence),'Confirm the intended next step with the original panelist.',panelist,
+        question,'Hi ' + question + ' Thanks, Priyanka');
+    } else if (!latestDecision) {
       risk('complete-feedback','medium','Feedback is missing a recommendation',
         'The notes record skills but leave the next step open.',notes.map(noteEvidence),
         'Ask for an explicit advance, hold, or decline recommendation and its rationale.',panelist,
