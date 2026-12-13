@@ -6,8 +6,10 @@ import { openRecruiterStore } from '../core/store.mjs'
 import { askForEvidenceGaps, openEveClient } from './eve.mjs'
 import { managerPage } from './manager.mjs'
 import { conversations } from './chat.mjs'
+import { extractIncoming } from '../core/incoming.mjs'
 
 const files = new Map([
+  ['/incoming.js', ['incoming.js', 'text/javascript; charset=utf-8']],
   ['/voice.js', ['voice.js', 'text/javascript; charset=utf-8']],
   ['/print.js', ['print.js', 'text/javascript; charset=utf-8']],
   ['/coach.js', ['coach.js', 'text/javascript; charset=utf-8']],
@@ -95,9 +97,18 @@ export function createRecruiterServer(store, { eve = null } = {}) {
       if (req.method === 'GET' && brief) {
         return json(200, {...store.brief(brief[1]), recruiterNotes:store.recruiterNotes(brief[1])})
       }
-      if (Object.hasOwn(mutations, path) || ['/api/ask-eve','/api/chat','/api/chat/end'].includes(path)) {
+      if (Object.hasOwn(mutations, path) || ['/api/incoming','/api/ask-eve','/api/chat','/api/chat/end'].includes(path)) {
         if (req.method !== 'POST') throw badRequest('Use POST.', 405)
         if (req.headers.origin !== origin) throw badRequest('Open the local recruiter workspace to make changes.', 403)
+        if (path === '/api/incoming') {
+          const input = await readInput(req,['text','receivedAt'])
+          const wall = input.receivedAt
+          if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d\+05:30$/.test(wall) ||
+              !Number.isFinite(Date.parse(wall)) ||
+              new Date(Date.parse(wall) + 330 * 60000).toISOString().slice(0,16) !== wall.slice(0,16))
+            throw badRequest('Choose a valid receipt date and time in IST.')
+          return json(200, extractIncoming(input))
+        }
         if (path === '/api/chat') return json(200, await chat.ask(await readInput(req,['candidateId','message'],['threadId'])))
         if (path === '/api/chat/end') {
           chat.end((await readInput(req,['threadId'])).threadId)
